@@ -261,7 +261,7 @@ When testing over an older installation, also build and activate the matching
 required capabilities, including display power; a stale presenter can reject
 the rebuilt Composer before Android boots. Restart Droidloom after selecting
 the matching components.
-Bundle checks require `DROIDLOOM_TASK_BACKEND_ABI=5;` in services, InputFlinger,
+Bundle checks require `DROIDLOOM_TASK_BACKEND_ABI=6;` in services, InputFlinger,
 the launch client and Composer. Runtime acceptance must cover cold/reused
 launches, aliases/trampolines, permission/authentication handoffs, Play Store
 Open, deep links, shares, task removal/reuse and Composer reconnects. Unit and
@@ -364,9 +364,10 @@ savings.
 
 `0001-droidloom-bottom-navigation-insets.patch` is the narrow system-server
 exception for host system bars. Android's freeform policy strips system-bar
-insets, so the patch supplies visible 33.6 dp top status-bar and 16.8 dp bottom navigation
-sources, plus bottom mandatory gestures, after that policy and to activity
-WindowMetrics. It is enabled
+insets, so the patch supplies the host's status bar, gesture navigation bar,
+mandatory gestures and back-gesture edges, sized as Denial draws them, after
+that policy and to activity WindowMetrics. A window that hides a bar
+(immersive mode) gets that source hidden and the host is told. It is enabled
 only by Droidloom's existing read-only task-window product marker. See
 [`navigation-insets.md`](../../docs/contracts/navigation-insets.md) for the API,
 explicit services build, packaging and validation contract.

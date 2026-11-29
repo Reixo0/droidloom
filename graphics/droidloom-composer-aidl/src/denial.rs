@@ -116,6 +116,7 @@ pub struct DenialPresentationSink {
     keep_screen_on: bool,
     task_parents: bool,
     task_orientation: bool,
+    system_bars: bool,
 }
 
 impl DenialPresentationSink {
@@ -131,6 +132,7 @@ impl DenialPresentationSink {
             keep_screen_on: false,
             task_parents: false,
             task_orientation: false,
+            system_bars: false,
         }
     }
 
@@ -167,6 +169,39 @@ impl DenialPresentationSink {
     pub fn with_task_orientation(mut self, enabled: bool) -> Self {
         self.task_orientation = enabled;
         self
+    }
+
+    /// Record whether this host hides its bars for a task that asks.
+    #[must_use]
+    pub fn with_system_bars(mut self, enabled: bool) -> Self {
+        self.system_bars = enabled;
+        self
+    }
+
+    /// Tell the host which of its bars the task's front window hides, as the
+    /// protocol's `SYSTEM_BAR_*` bits. Only changes are sent.
+    ///
+    /// # Errors
+    /// Returns unknown-display or transport errors; older hosts remain usable.
+    pub fn set_system_bars(&self, display: DisplayId, hidden: u32) -> Result<(), DenialSinkError> {
+        if !self.system_bars {
+            return Ok(());
+        }
+        let mut tasks = self.lock_tasks()?;
+        let channel = tasks
+            .get_mut(&display)
+            .ok_or(DenialSinkError::UnknownDisplay(display))?;
+        if channel.hidden_bars != hidden {
+            self.socket.send_android(
+                &AndroidMessage::SetSystemBars {
+                    object: channel.binding.object(),
+                    hidden,
+                },
+                &[],
+            )?;
+            channel.hidden_bars = hidden;
+        }
+        Ok(())
     }
 
     /// Tell the host the display orientation the task's front activity asks
@@ -349,6 +384,7 @@ impl DenialPresentationSink {
                 keep_screen_on: false,
                 parent: None,
                 orientation: droidloom_denial_protocol::ORIENTATION_UNSPECIFIED,
+                hidden_bars: 0,
                 frame_rate: 0,
                 surfaceflinger_present_fence: None,
                 headless_completion: None,
@@ -1148,6 +1184,8 @@ struct TaskChannel {
     parent: Option<TaskObjectId>,
     /// Last orientation sent to the host for this task.
     orientation: u32,
+    /// Last hidden bars sent to the host for this task.
+    hidden_bars: u32,
     /// Last refresh rate (millihertz) sent to the host; 0 before any.
     frame_rate: u32,
     /// SurfaceFlinger's GPU completion fence awaiting Composer3 present reply.

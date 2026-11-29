@@ -168,6 +168,13 @@ pub enum EndpointAction {
         /// One of the protocol's `ORIENTATION_*` values.
         orientation: u32,
     },
+    /// The host bars the task's front window asks to hide.
+    SetSystemBars {
+        /// Existing task object.
+        object: TaskObjectId,
+        /// The protocol's `SYSTEM_BAR_*` bits.
+        hidden: u32,
+    },
     /// Android answered a host liveness probe.
     Pong {
         /// Cookie from the corresponding `Ping`.
@@ -354,6 +361,7 @@ pub struct DenialEndpoint {
     task_density: bool,
     task_parents: bool,
     task_orientation: bool,
+    system_bars: bool,
     tasks: BTreeMap<TaskObjectId, TaskEndpoint>,
 }
 
@@ -381,6 +389,7 @@ impl DenialEndpoint {
             task_density: false,
             task_parents: false,
             task_orientation: false,
+            system_bars: false,
             tasks: BTreeMap::new(),
         }
     }
@@ -598,6 +607,13 @@ impl DenialEndpoint {
                     object,
                     orientation,
                 })
+            }
+            AndroidMessage::SetSystemBars { object, hidden } => {
+                if !self.system_bars {
+                    return Err(EndpointError::IncompatibleClient);
+                }
+                self.task(object)?;
+                Ok(EndpointAction::SetSystemBars { object, hidden })
             }
             AndroidMessage::Pong { cookie } => Ok(EndpointAction::Pong { cookie }),
         }
@@ -924,6 +940,12 @@ impl DenialEndpoint {
         self
     }
 
+    /// Opt in when the host hides its bars for tasks that ask (immersive mode).
+    pub fn with_system_bars(mut self) -> Self {
+        self.system_bars = true;
+        self
+    }
+
     /// Opt in when the host follows the orientation each task asks for.
     pub fn with_task_orientation(mut self) -> Self {
         self.task_orientation = true;
@@ -1102,10 +1124,13 @@ impl DenialEndpoint {
         self.task_density &= capabilities & capability::TASK_DENSITY != 0;
         self.task_parents &= capabilities & capability::TASK_PARENTS != 0;
         self.task_orientation &= capabilities & capability::TASK_ORIENTATION != 0;
+        self.system_bars &= capabilities & capability::SYSTEM_BARS != 0;
         self.socket.send_denial(&DenialMessage::ServerHello {
             major: PROTOCOL_MAJOR,
-            minor: if self.task_orientation {
+            minor: if self.system_bars {
                 PROTOCOL_MINOR
+            } else if self.task_orientation {
+                13
             } else if self.task_parents {
                 12
             } else if self.task_density {
@@ -1159,6 +1184,11 @@ impl DenialEndpoint {
                 }
                 | if self.task_orientation {
                     capability::TASK_ORIENTATION
+                } else {
+                    0
+                }
+                | if self.system_bars {
+                    capability::SYSTEM_BARS
                 } else {
                     0
                 }

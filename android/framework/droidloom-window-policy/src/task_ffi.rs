@@ -7,7 +7,7 @@ static BACKEND: OnceLock<Mutex<Backend>> = OnceLock::new();
 static COMMANDS: OnceLock<Mutex<CommandStream>> = OnceLock::new();
 
 #[unsafe(no_mangle)]
-pub static DROIDLOOM_TASK_BACKEND_ABI: [u8; 29] = *b"DROIDLOOM_TASK_BACKEND_ABI=5;";
+pub static DROIDLOOM_TASK_BACKEND_ABI: [u8; 29] = *b"DROIDLOOM_TASK_BACKEND_ABI=6;";
 
 fn with_backend<T>(f: impl FnOnce(&mut Backend) -> T) -> T {
     let mut backend = BACKEND
@@ -19,7 +19,7 @@ fn with_backend<T>(f: impl FnOnce(&mut Backend) -> T) -> T {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn droidloom_task_version() -> i32 {
-    5
+    6
 }
 
 fn with_commands<T>(f: impl FnOnce(&mut CommandStream) -> T) -> T {
@@ -91,6 +91,7 @@ pub unsafe extern "C" fn droidloom_task_register(
     keep_screen_on: bool,
     parent: i32,
     orientation: i32,
+    bars: i32,
 ) -> bool {
     if id <= 0
         || parent < 0
@@ -103,6 +104,7 @@ pub unsafe extern "C" fn droidloom_task_register(
         || length == 0
         || length > 255
         || !(0..=5).contains(&orientation)
+        || !(0..=3).contains(&bars)
     {
         return false;
     }
@@ -130,6 +132,7 @@ pub unsafe extern "C" fn droidloom_task_register(
         keep_screen_on,
         parent,
         orientation: orientation as u32,
+        hidden_bars: bars as u32,
     };
     with_backend(|b| {
         match if activate {

@@ -20,7 +20,7 @@ pub const MAGIC: [u8; 4] = *b"DLOM";
 /// Protocol major implemented by this crate.
 pub const PROTOCOL_MAJOR: u16 = 1;
 /// Protocol minor implemented by this crate.
-pub const PROTOCOL_MINOR: u16 = 13;
+pub const PROTOCOL_MINOR: u16 = 14;
 /// Wire version retained by existing records, including initial negotiation.
 pub const BASE_PROTOCOL_MINOR: u16 = 3;
 /// Wire version introducing task activation.
@@ -82,6 +82,8 @@ pub mod capability {
     pub const TASK_PARENTS: u64 = 1 << 16;
     /// Android tells the host the display orientation each task asks for.
     pub const TASK_ORIENTATION: u64 = 1 << 17;
+    /// Android tells the host which of its bars each task hides (immersive mode).
+    pub const SYSTEM_BARS: u64 = 1 << 18;
 
     /// Capabilities required for every protocol-v1 session.
     pub const REQUIRED_V1: u64 = TASK_WINDOWS
@@ -288,6 +290,14 @@ pub enum AndroidMessage {
         object: TaskObjectId,
         /// One of the `ORIENTATION_*` values.
         orientation: u32,
+    },
+    /// The host bars the task's front window asks to hide, as `SYSTEM_BAR_*`
+    /// bits. Requires negotiated `SYSTEM_BARS`.
+    SetSystemBars {
+        /// Owning task.
+        object: TaskObjectId,
+        /// `SYSTEM_BAR_*` bits of the hidden bars.
+        hidden: u32,
     },
     /// Answer a host liveness probe.
     Pong {
@@ -1253,6 +1263,13 @@ const OP_REQUEST_RENDER_TARGETS: u16 = 0x0011;
 const OP_SET_KEEP_SCREEN_ON: u16 = 0x0012;
 const OP_SET_PARENT: u16 = 0x0013;
 const OP_SET_ORIENTATION: u16 = 0x0014;
+const OP_SET_SYSTEM_BARS: u16 = 0x0015;
+
+/// The task hides the host's status bar.
+pub const SYSTEM_BAR_STATUS: u32 = 1;
+/// The task hides the host's navigation bar (gesture handle).
+pub const SYSTEM_BAR_NAVIGATION: u32 = 2;
+const SYSTEM_BARS_ALL: u32 = SYSTEM_BAR_STATUS | SYSTEM_BAR_NAVIGATION;
 
 // Task orientations: the values of Denial's `denial_orientation_manager_v1`
 // orientation enum.
@@ -1496,6 +1513,16 @@ pub fn encode_android(message: &AndroidMessage) -> Result<EncodedPacket, WireErr
             }
             payload.u32(*orientation);
             (OP_SET_ORIENTATION, valid_object(*object)?, Vec::new())
+        }
+        AndroidMessage::SetSystemBars { object, hidden } => {
+            if *hidden & !SYSTEM_BARS_ALL != 0 {
+                return Err(WireError::InvalidEnum {
+                    field: "hidden system bars",
+                    value: u64::from(*hidden),
+                });
+            }
+            payload.u32(*hidden);
+            (OP_SET_SYSTEM_BARS, valid_object(*object)?, Vec::new())
         }
         AndroidMessage::Pong { cookie } => {
             payload.u64(*cookie);
@@ -1766,6 +1793,17 @@ pub fn decode_android(
                 },
                 Vec::new(),
             )
+        }
+        OP_SET_SYSTEM_BARS => {
+            valid_object(object)?;
+            let hidden = payload.u32()?;
+            if hidden & !SYSTEM_BARS_ALL != 0 {
+                return Err(WireError::InvalidEnum {
+                    field: "hidden system bars",
+                    value: u64::from(hidden),
+                });
+            }
+            (AndroidMessage::SetSystemBars { object, hidden }, Vec::new())
         }
         OP_PONG => {
             require_connection(header.object)?;
@@ -2443,6 +2481,7 @@ fn finish_packet(
         OP_DENSITY => 11,
         OP_SET_PARENT => 12,
         OP_SET_ORIENTATION => 13,
+        OP_SET_SYSTEM_BARS => 14,
         _ => BASE_PROTOCOL_MINOR,
     };
     bytes.extend_from_slice(&minor.to_le_bytes());
@@ -3013,6 +3052,10 @@ mod tests {
             AndroidMessage::SetOrientation {
                 object: OBJECT,
                 orientation: ORIENTATION_SENSOR_LANDSCAPE,
+            },
+            AndroidMessage::SetSystemBars {
+                object: OBJECT,
+                hidden: SYSTEM_BAR_STATUS | SYSTEM_BAR_NAVIGATION,
             },
             AndroidMessage::Pong { cookie: 99 },
         ] {

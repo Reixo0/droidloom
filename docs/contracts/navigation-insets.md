@@ -23,23 +23,33 @@ transport is also not applied to Android. Setting a navigation resource or
 adding a task-local source alone therefore cannot fulfil this contract.
 
 `android/framework/0001-droidloom-bottom-navigation-insets.patch` makes Android
-report a visible **33.6 dp top status bar and 16.8 dp bottom navigation indicator**
-to app windows: 84 px at the top and 42 px at the bottom at 400 dpi.
+report the host's bars to app windows as a gesture-navigation phone does, in
+both orientations: a **27.7 dp status bar** on top, a **24 dp navigation bar**
+and **32 dp mandatory gesture area** at the bottom, the status bar's height as
+the top mandatory gesture area, and **30 dp back-gesture edges** left and right.
+The dp are Denial's: the display's short side is 1216 px at 468 dpi, so on the
+NX809J that is 81, 70, 94 and 88 px, whatever density Android runs at.
 It uses
 the existing `ro.vendor.droidloom.surfaceflinger_tasks=true` product marker,
 already set by both Droidloom products, to preserve upstream behaviour outside
-Droidloom. Density comes from each recipient's configuration, with mdpi as the
-fallback for an undefined density.
+Droidloom.
+
+A window that asks to hide the status or navigation bar (immersive mode,
+`WindowInsetsController.hide`) gets that source invisible; the gesture areas
+stay. The task backend sends the front window's hidden bars to the host
+(task-control flags bits 5-6, `SetSystemBars`, denial-insets-v1
+`set_hidden_bars`), which hides its own bars and shows them transiently after
+an edge swipe.
 
 The patch inserts status, navigation and mandatory-gesture sources after freeform,
 transient-bar and keyboard policy, and also into activity `WindowMetrics`.
 Android 17's attached-inset geometry follows the recipient's bounds, including
 current versus maximum metrics, resizing and orientation changes. The existing
 size-compatibility scaling still runs afterward. Android maps mandatory gestures
-into system gestures as well. These sources have no surface or control leash,
-so an immersive app cannot hide the host bars through InsetsController.
-Keyboard and cutout sources retain their own policy. No tappable
-inset or Android system-bar window is created. Drawing the bars and
+into system gestures as well. These sources have no surface or control leash; an
+app's hide request reaches the host through the task backend instead.
+Keyboard and cutout sources retain their own policy. The tappable area is the
+status bar; no Android system-bar window is created. Drawing the bars and
 handling gestures remain host responsibilities.
 
 The app may consume or ignore its delivered insets. A dialog that does not

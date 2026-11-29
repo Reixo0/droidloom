@@ -77,7 +77,7 @@ final class DroidloomTaskBackend {
 
     private static final class Snapshot {
         final Task token;
-        final int id, user, display, parent, orientation;
+        final int id, user, display, parent, orientation, bars;
         final long incarnation;
         final String owner;
         final boolean ready, focused, hostFocused, keepScreenOn;
@@ -94,6 +94,7 @@ final class DroidloomTaskBackend {
                     : top.getInputApplicationHandle(false).token;
             ready = task.isVisibleRequested() && top != null && !top.isNoDisplay();
             orientation = top == null ? 0 : hostOrientation(top.getRequestedOrientation());
+            bars = hostHiddenBars(top == null ? null : top.findMainWindow());
             focused = task.isFocused();
             this.hostFocused = hostFocused;
             this.keepScreenOn = keepScreenOn;
@@ -111,7 +112,7 @@ final class DroidloomTaskBackend {
         }
         long[] publish(boolean activate) {
             return DroidloomTaskNative.registerTask(id, incarnation, user, display, owner, activate,
-                    keepScreenOn, parent, orientation);
+                    keepScreenOn, parent, orientation, bars);
         }
         boolean sameInput(Snapshot other) {
             return other != null && incarnation == other.incarnation && display == other.display
@@ -121,6 +122,16 @@ final class DroidloomTaskBackend {
             return inputToken != null && DroidloomInputNative.publish(
                     id, incarnation, display, bounds, inputToken);
         }
+    }
+
+    /**
+     * The host bars a task's main window asks to hide (immersive mode): bit 0 the
+     * status bar, bit 1 the navigation bar (droidloom_denial_protocol SYSTEM_BAR_*).
+     */
+    static int hostHiddenBars(WindowState window) {
+        final int hidden = DroidloomSystemBarInsets.hiddenBars(window);
+        return ((hidden & android.view.WindowInsets.Type.statusBars()) != 0 ? 1 : 0)
+                | ((hidden & android.view.WindowInsets.Type.navigationBars()) != 0 ? 2 : 0);
     }
 
     /**

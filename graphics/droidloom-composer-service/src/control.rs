@@ -449,6 +449,7 @@ impl TaskCoordinator {
                 keep_screen_on,
                 parent,
                 orientation,
+                hidden_bars,
             } => self.register_direct(
                 request_id,
                 package,
@@ -460,6 +461,7 @@ impl TaskCoordinator {
                     keep_screen_on,
                     parent: (parent != 0).then_some(TaskId(parent)),
                     orientation,
+                    hidden_bars,
                 }),
             ),
             ControlRequest::Remove { request_id, object } => {
@@ -736,6 +738,9 @@ impl TaskCoordinator {
                 .map_err(|error| backend(error.to_string()))?;
             self.sink
                 .set_orientation(display, framework.orientation)
+                .map_err(|error| backend(error.to_string()))?;
+            self.sink
+                .set_system_bars(display, framework.hidden_bars)
                 .map_err(|error| backend(error.to_string()))?;
         }
         if activate {
@@ -1092,6 +1097,8 @@ struct FrameworkState {
     parent: Option<TaskId>,
     /// The orientation its front activity asks for (protocol `ORIENTATION_*`).
     orientation: u32,
+    /// The host bars its front window hides (protocol `SYSTEM_BAR_*`).
+    hidden_bars: u32,
 }
 
 fn control_error(error: impl std::fmt::Display) -> ControlFailure {

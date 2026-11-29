@@ -1794,6 +1794,20 @@ impl App {
                     manager.set_orientation(window.wl_surface(), orientation);
                 }
             }
+            EndpointAction::SetSystemBars { object, hidden } => {
+                // Denial hides its bars for the front window's request, as
+                // Android's immersive mode hides its own.
+                let task = self
+                    .tasks
+                    .get(&object)
+                    .ok_or(PresenterError::UnknownTask(object))?;
+                if let (Some(manager), Some(window)) = (
+                    self.insets_manager.as_ref().filter(|manager| manager.version() >= 3),
+                    task.window.as_ref().filter(|_| !task.closing),
+                ) {
+                    manager.set_hidden_bars(window.wl_surface(), hidden);
+                }
+            }
             EndpointAction::RequestActivation { object } => {
                 if self.focused != Some(object)
                     && let Some(task) = self
@@ -1897,6 +1911,15 @@ impl App {
                 };
                 let endpoint = if self.orientation_manager.is_some() {
                     endpoint.with_task_orientation()
+                } else {
+                    endpoint
+                };
+                let endpoint = if self
+                    .insets_manager
+                    .as_ref()
+                    .is_some_and(|manager| manager.version() >= 3)
+                {
+                    endpoint.with_system_bars()
                 } else {
                     endpoint
                 };
@@ -3432,7 +3455,7 @@ fn run() -> Result<(), PresenterError> {
         feedback: None,
         compositor,
         xdg_shell,
-        insets_manager: globals.bind(&qh, 1..=1, ()).ok(),
+        insets_manager: globals.bind(&qh, 1..=3, ()).ok(),
         orientation_manager: globals.bind(&qh, 1..=1, ()).ok(),
         frame_timeline_manager: globals.bind(&qh, 1..=2, ()).ok(),
         clock: clock::Clock::new(),

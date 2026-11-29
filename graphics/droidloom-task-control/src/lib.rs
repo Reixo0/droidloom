@@ -18,13 +18,16 @@ pub const MAGIC: [u8; 4] = *b"DLTC";
 /// Supported protocol major.
 pub const PROTOCOL_MAJOR: u16 = 3;
 /// Supported protocol minor.
-pub const PROTOCOL_MINOR: u16 = 6;
+pub const PROTOCOL_MINOR: u16 = 7;
 
 /// A framework publication's orientation sits in bits 2-4 of its flags.
 const ORIENTATION_SHIFT: u32 = 2;
 const ORIENTATION_MASK: u32 = 0b111;
 /// The highest orientation value (`ORIENTATION_LOCKED`).
 const MAX_ORIENTATION: u32 = 5;
+/// A framework publication's hidden host bars sit in bits 5-6 of its flags.
+const BARS_SHIFT: u32 = 5;
+const BARS_MASK: u32 = 0b11;
 /// Fixed bytes before the opcode-specific payload.
 pub const HEADER_BYTES: usize = 24;
 /// Maximum complete task-control record.
@@ -76,6 +79,9 @@ pub enum ControlRequest {
         /// The display orientation its front activity asks for, one of
         /// `droidloom_denial_protocol`'s `ORIENTATION_*` values (protocol 3.6).
         orientation: u32,
+        /// The host bars its main window asks to hide, `droidloom_denial_protocol`'s
+        /// `SYSTEM_BAR_*` bits (protocol 3.7).
+        hidden_bars: u32,
     },
     /// Become the framework's host-window command receiver (protocol 3.2).
     Subscribe {
@@ -289,6 +295,7 @@ pub fn encode_request(request: &ControlRequest) -> Result<Vec<u8>, CodecError> {
             keep_screen_on,
             parent,
             orientation,
+            hidden_bars,
         } => {
             nonzero("request identity", *request_id)?;
             nonzero("task identity", *task)?;
@@ -302,12 +309,18 @@ pub fn encode_request(request: &ControlRequest) -> Result<Vec<u8>, CodecError> {
             if *orientation > MAX_ORIENTATION {
                 return Err(CodecError::InvalidValue("task orientation"));
             }
+            if *hidden_bars & !BARS_MASK != 0 {
+                return Err(CodecError::InvalidValue("hidden bars"));
+            }
             payload.string(package, MAX_PACKAGE_BYTES)?;
             payload.u64(*task);
             payload.u32(*android_display);
             payload.u64(*incarnation);
             payload.u32(
-                u32::from(*activate) | u32::from(*keep_screen_on) << 1 | *orientation << ORIENTATION_SHIFT,
+                u32::from(*activate)
+                    | u32::from(*keep_screen_on) << 1
+                    | *orientation << ORIENTATION_SHIFT
+                    | *hidden_bars << BARS_SHIFT,
             );
             payload.u64(*parent);
             (OP_PUBLISH_FRAMEWORK, *request_id)
@@ -484,7 +497,7 @@ pub fn decode_request(record: &[u8]) -> Result<ControlRequest, CodecError> {
             // Bit 0 activates; framework publications add bit 1, keep screen on.
             let flags = payload.u32()?;
             let known = if incarnation.is_some() {
-                0b11 | ORIENTATION_MASK << ORIENTATION_SHIFT
+                0b11 | ORIENTATION_MASK << ORIENTATION_SHIFT | BARS_MASK << BARS_SHIFT
             } else {
                 0b1
             };
@@ -513,6 +526,7 @@ pub fn decode_request(record: &[u8]) -> Result<ControlRequest, CodecError> {
                         }
                         orientation
                     },
+                    hidden_bars: flags >> BARS_SHIFT & BARS_MASK,
                 }
             } else {
                 ControlRequest::PublishDirect {
@@ -1048,13 +1062,35 @@ mod tests {
                 keep_screen_on,
                 parent: 0,
                 orientation: 0,
+                hidden_bars: 0,
             };
             let mut bytes = super::encode_request(&request).unwrap();
             assert_eq!(super::decode_request(&bytes).unwrap(), request);
             let flags = bytes.len() - 12;
-            bytes[flags..flags + 4].copy_from_slice(&(1_u32 << 5).to_le_bytes());
+            bytes[flags..flags + 4].copy_from_slice(&(1_u32 << 7).to_le_bytes());
             assert!(super::decode_request(&bytes).is_err());
         }
+    }
+
+    #[test]
+    fn framework_publication_carries_hidden_bars() {
+        let request = |hidden_bars| super::ControlRequest::PublishFramework {
+            request_id: 7,
+            package: "org.example.app".into(),
+            task: 42,
+            android_display: 0,
+            incarnation: 9,
+            activate: false,
+            keep_screen_on: false,
+            parent: 0,
+            orientation: 2,
+            hidden_bars,
+        };
+        for hidden_bars in 0..=BARS_MASK {
+            let bytes = super::encode_request(&request(hidden_bars)).unwrap();
+            assert_eq!(super::decode_request(&bytes).unwrap(), request(hidden_bars));
+        }
+        assert!(super::encode_request(&request(BARS_MASK + 1)).is_err());
     }
 
     #[test]
@@ -1069,6 +1105,7 @@ mod tests {
             keep_screen_on: true,
             parent: 0,
             orientation,
+            hidden_bars: 0,
         };
         for orientation in 0..=MAX_ORIENTATION {
             let bytes = super::encode_request(&request(orientation)).unwrap();
@@ -1094,6 +1131,7 @@ mod tests {
             keep_screen_on: false,
             parent,
             orientation: 0,
+            hidden_bars: 0,
         };
         for parent in [0, 7] {
             let bytes = super::encode_request(&request(parent)).unwrap();
@@ -1139,6 +1177,7 @@ mod tests {
                 keep_screen_on: true,
                 parent: 7,
                 orientation: 3,
+                hidden_bars: 0,
             },
             ControlRequest::Hello {
                 min_major: 1,

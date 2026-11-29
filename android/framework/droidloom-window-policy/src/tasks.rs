@@ -29,6 +29,9 @@ pub struct Task {
     /// The display orientation its front activity asks for, one of
     /// `droidloom_denial_protocol`'s `ORIENTATION_*` values.
     pub orientation: u32,
+    /// The host bars its main window asks to hide, `droidloom_denial_protocol`'s
+    /// `SYSTEM_BAR_*` bits.
+    pub hidden_bars: u32,
 }
 
 impl Task {
@@ -355,6 +358,7 @@ impl Backend {
             keep_screen_on: task.keep_screen_on,
             parent: task.parent,
             orientation: task.orientation,
+            hidden_bars: task.hidden_bars,
         })? {
             ControlResponse::Bound {
                 request_id: actual,
@@ -509,6 +513,7 @@ mod tests {
             keep_screen_on: false,
             parent: 0,
             orientation: 0,
+            hidden_bars: 0,
         }
     }
 

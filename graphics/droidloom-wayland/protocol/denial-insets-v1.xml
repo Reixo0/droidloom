@@ -4,7 +4,7 @@
     Copyright 2026 Denial contributors
     SPDX-License-Identifier: MIT
   </copyright>
-  <interface name="denial_insets_manager_v1" version="2">
+  <interface name="denial_insets_manager_v1" version="3">
     <description summary="declare client-owned system insets">
       Denial's mobile shell reserves space for system bars in ordinary app
       windows. A client which already supplies those insets to its application
@@ -17,6 +17,9 @@
       Since version 2 a client may also lay a surface out around the
       on-screen keyboard instead of having the shell move it; see
       get_keyboard_inset. The two declarations are independent.
+
+      Since version 3 a client may say which system bars its surface hides,
+      as an Android app does in immersive mode; see set_hidden_bars.
     </description>
     <enum name="error">
       <entry name="mapped_surface" value="1"
@@ -59,6 +62,25 @@
       </description>
       <arg name="id" type="new_id" interface="denial_keyboard_inset_v1"/>
       <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+    <enum name="system_bar" since="3">
+      <entry name="status" value="1" summary="the status bar"/>
+      <entry name="navigation" value="2" summary="the navigation bar (gesture handle)"/>
+    </enum>
+    <request name="set_hidden_bars" since="3">
+      <description summary="the application hides system bars">
+        Say which system bars the application hides while this toplevel is in
+        front, as Android's immersive mode does. The shell hides those bars
+        and shows them only transiently, over the surface, after an edge
+        swipe; the edge gestures keep working. 0 shows every bar again.
+
+        The request takes effect immediately, may be sent at any time, and
+        lasts until the next set_hidden_bars for the surface or its
+        destruction. It changes no inset the shell reserves for a surface
+        that is not self-managed.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface"/>
+      <arg name="bars" type="uint" summary="system_bar values, or-ed"/>
     </request>
   </interface>
 
