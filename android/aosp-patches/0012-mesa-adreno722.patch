@@ -14,10 +14,10 @@ Part-of: <https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/43101>
  1 file changed, 19 insertions(+)
 
 diff --git a/src/freedreno/common/freedreno_devices.py b/src/freedreno/common/freedreno_devices.py
-index b2b24c8c37ab..b61d8c928f61 100644
+index f723c26..41867ba 100644
 --- a/src/freedreno/common/freedreno_devices.py
 +++ b/src/freedreno/common/freedreno_devices.py
-@@ -990,6 +990,25 @@ a740_raw_magic_regs = [
+@@ -996,6 +996,25 @@ a740_raw_magic_regs = [
          [A6XXRegs.REG_A6XX_UCHE_UNKNOWN_0E12, 0],
      ]
  
@@ -43,6 +43,3 @@ index b2b24c8c37ab..b61d8c928f61 100644
  add_gpus([
          # These are named as Adreno730v3 or Adreno725v1.
          GPUId(chip_id=0x07030002, name="FD725"),
--- 
-GitLab
-

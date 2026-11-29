@@ -862,16 +862,13 @@ fn full_targets(product: &str) -> Vec<&'static str> {
 const MESA_PATCHES: &[&str] = &[
     "0011-mesa-zink-kgsl.patch",
     "0012-mesa-adreno722.patch",
-    "0013-mesa-texture-upload-span.patch",
     "0014-mesa-background-cpu-placement.patch",
     "0016-mesa-turnip-hwui-queues.patch",
     "0018-mesa-ir3-alias-array-sources.patch",
     "0019-mesa-turnip-a722-no-bv.patch",
     "0022-mesa-monotonic-gl-names.patch",
     "0024-mesa-ir3-cache-source-identity.patch",
-    "0025-mesa-turnip-deferred-swapchain-bind.patch",
     "0026-mesa-turnip-cache-source-identity.patch",
-    "0027-mesa-turnip-lrz-default-attachment-locations.patch",
     "0028-mesa-android-app-shader-cache.patch",
 ];
 pub fn build_targets(

@@ -1,6 +1,6 @@
 # Pinned Mesa Android build
 
-Droidloom builds Mesa 26.1.7 from the archive and checksums in the source lock.
+Droidloom builds Mesa 26.2.8 from the archive and checksums in the source lock.
 It uses Mesa's Android Meson wrapper with the pinned AOSP/Bionic compiler and
 Android API 37, rather than AOSP's incomplete generated Mesa Soong modules.
 
@@ -28,7 +28,8 @@ Explicit `graphics_backend: "kgsl_dma_heap"` selects Zink over Turnip and the
 portable minigbm allocator; see `docs/architecture.md` for the device boundary.
 No software renderer is included.
 
-Runtime patches under `android/aosp-patches/`:
+Runtime patches under `android/aosp-patches/` (0013, 0025 and 0027 were
+dropped with Mesa 26.2.8, which carries the same fixes upstream):
 
 - `0010-minigbm-dma-heap-images.patch`: opt-in bounded linear image allocation,
   import validation and matching allocation/capability-query checks. Every
@@ -49,10 +50,6 @@ Runtime patches under `android/aosp-patches/`:
   `803731f7ed4aa8e8265fe0aff08b85efb3f3c7e9`, also used by the validated host
   Turnip build. It retains upstream's initial A730-derived register settings.
 
-- `0013-mesa-texture-upload-span.patch`: preserve the threaded staging layout
-  while copying only the valid source span, excluding trailing row/layer
-  padding. Prevents guard-page overreads during Skia glyph-atlas uploads on
-  the Zink render-pass path; keeps threading and GPU buffer-to-image copies.
 - `0015-libdrm-empty-version-strings.patch`: preserve empty kernel driver
   version strings as owned empty strings. Panthor advertises an empty date;
   the pinned libdrm otherwise passes its NULL kernel pointer to `strdup` and

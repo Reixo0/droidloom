@@ -13,9 +13,10 @@ uses the blob cache, whose callbacks take over from the directory, and
 processes without an app cache directory keep the cache off.
 
 diff --git a/src/util/disk_cache_os.c b/src/util/disk_cache_os.c
+index 15b6a81..aeb3aa0 100644
 --- a/src/util/disk_cache_os.c
 +++ b/src/util/disk_cache_os.c
-@@ -875,6 +875,42 @@
+@@ -952,6 +952,42 @@ disk_cache_write_item_to_disk(struct disk_cache_put_job *dc_job,
     blob_finish(&cache_blob);
  }
  
@@ -58,7 +59,7 @@ diff --git a/src/util/disk_cache_os.c b/src/util/disk_cache_os.c
  /* Determine path for cache based on the first defined name as follows:
   *
   *   $MESA_SHADER_CACHE_DIR/mesa_shader_cache*
-@@ -926,6 +962,18 @@
+@@ -1003,6 +1039,18 @@ disk_cache_generate_cache_dir(void *mem_ctx, const char *gpu_name,
           return NULL;
     }
  
@@ -77,7 +78,7 @@ diff --git a/src/util/disk_cache_os.c b/src/util/disk_cache_os.c
     if (path == NULL) {
        const char *xdg_cache_home = os_get_option_secure("XDG_CACHE_HOME");
  
-@@ -1014,8 +1062,15 @@
+@@ -1091,8 +1139,15 @@ disk_cache_enabled()
      * Don't forget to also set the shader cache path to something readable
      * and writable by the application via `mesa.shader.cache.dir`.
      */

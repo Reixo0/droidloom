@@ -8,6 +8,8 @@ on the Pad 4 then compiled all its shaders again after each Droidloom
 update. The identity is now the digest of the Mesa archive and every patch
 Droidloom applies to it.
 
+diff --git a/src/freedreno/ir3/ir3_disk_cache.c b/src/freedreno/ir3/ir3_disk_cache.c
+index 3b732d3..5e6bf1a 100644
 --- a/src/freedreno/ir3/ir3_disk_cache.c
 +++ b/src/freedreno/ir3/ir3_disk_cache.c
 @@ -7,6 +7,7 @@
@@ -18,7 +20,7 @@ Droidloom applies to it.
  
  #define debug 0
  
-@@ -34,18 +35,16 @@
+@@ -34,18 +35,16 @@ ir3_disk_cache_init(struct ir3_compiler *compiler)
        return;
  
     const char *renderer = fd_dev_name(compiler->dev_id);

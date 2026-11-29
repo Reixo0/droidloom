@@ -1,5 +1,5 @@
 From: Erik Faye-Lund <erik.faye-lund@collabora.com>
-Subject: Backport Panfrost v11 GLES support to Mesa 26.1.7
+Subject: Backport Panfrost v11 GLES support to Mesa 26.2.8
 
 Source: https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/41803
 Upstream GLES commits: 06efd8542f442e701685e26abe4d73c4ddf7b249,
@@ -15,32 +15,32 @@ PanVK changes and upstream release-note edits are omitted; the product builds
 only Panfrost GLES.
 
 diff --git a/src/gallium/drivers/panfrost/meson.build b/src/gallium/drivers/panfrost/meson.build
-index 5b3e5e4..cb660a5 100644
+index 4118b24..118cf7c 100644
 --- a/src/gallium/drivers/panfrost/meson.build
 +++ b/src/gallium/drivers/panfrost/meson.build
-@@ -41,7 +41,7 @@ compile_args_panfrost = [
-   '-Wno-pointer-arith'
- ]
+@@ -83,7 +83,7 @@ if with_perfetto
+   files_panfrost += 'panfrost_perfetto.cc'
+ endif
  
--panfrost_versions = ['4', '5', '6', '7', '9', '10', '12', '13']
-+panfrost_versions = ['4', '5', '6', '7', '9', '10', '11', '12', '13']
+-panfrost_versions = ['4', '5', '6', '7', '9', '10', '12', '13', '14']
++panfrost_versions = ['4', '5', '6', '7', '9', '10', '11', '12', '13', '14']
  libpanfrost_versions = []
  
  foreach ver : panfrost_versions
-@@ -54,7 +54,7 @@ foreach ver : panfrost_versions
+@@ -96,7 +96,7 @@ foreach ver : panfrost_versions
    ]
    if ver in ['4', '5', '6', '7', '9']
      files_panfrost_vx += ['pan_jm.c']
--  elif ver in ['10', '12', '13']
-+  elif ver in ['10', '11', '12', '13']
+-  elif ver in ['10', '12', '13', '14']
++  elif ver in ['10', '11', '12', '13', '14']
      files_panfrost_vx += ['pan_csf.c']
    endif
    libpanfrost_versions += static_library(
 diff --git a/src/gallium/drivers/panfrost/pan_screen.c b/src/gallium/drivers/panfrost/pan_screen.c
-index 86d28d2..957285c 100644
+index 23659ae..b356f46 100644
 --- a/src/gallium/drivers/panfrost/pan_screen.c
 +++ b/src/gallium/drivers/panfrost/pan_screen.c
-@@ -1169,6 +1169,9 @@ panfrost_create_screen(int fd, const struct pipe_screen_config *config,
+@@ -1162,6 +1162,9 @@ panfrost_create_screen(int fd, const struct pipe_screen_config *config,
     case 10:
        panfrost_cmdstream_screen_init_v10(screen);
        break;
@@ -51,22 +51,22 @@ index 86d28d2..957285c 100644
        panfrost_cmdstream_screen_init_v12(screen);
        break;
 diff --git a/src/gallium/drivers/panfrost/pan_screen.h b/src/gallium/drivers/panfrost/pan_screen.h
-index 14eb7ea..f49ca3e 100644
+index 88382a1..a6213bc 100644
 --- a/src/gallium/drivers/panfrost/pan_screen.h
 +++ b/src/gallium/drivers/panfrost/pan_screen.h
-@@ -153,6 +153,7 @@ void panfrost_cmdstream_screen_init_v6(struct panfrost_screen *screen);
+@@ -172,6 +172,7 @@ void panfrost_cmdstream_screen_init_v6(struct panfrost_screen *screen);
  void panfrost_cmdstream_screen_init_v7(struct panfrost_screen *screen);
  void panfrost_cmdstream_screen_init_v9(struct panfrost_screen *screen);
  void panfrost_cmdstream_screen_init_v10(struct panfrost_screen *screen);
 +void panfrost_cmdstream_screen_init_v11(struct panfrost_screen *screen);
  void panfrost_cmdstream_screen_init_v12(struct panfrost_screen *screen);
  void panfrost_cmdstream_screen_init_v13(struct panfrost_screen *screen);
- 
+ void panfrost_cmdstream_screen_init_v14(struct panfrost_screen *screen);
 diff --git a/src/panfrost/genxml/decode.h b/src/panfrost/genxml/decode.h
-index f7d83ca..321ffdc 100644
+index e5829b0..412b2aa 100644
 --- a/src/panfrost/genxml/decode.h
 +++ b/src/panfrost/genxml/decode.h
-@@ -118,6 +118,13 @@ void pandecode_cs_binary_v10(struct pandecode_context *ctx, uint64_t bin,
+@@ -120,6 +120,13 @@ void pandecode_cs_binary_v10(struct pandecode_context *ctx, uint64_t bin,
  void pandecode_cs_trace_v10(struct pandecode_context *ctx, uint64_t trace,
                              uint32_t trace_size, uint64_t gpu_id);
  
@@ -81,7 +81,7 @@ index f7d83ca..321ffdc 100644
                                  uint32_t size, uint64_t gpu_id, uint32_t *regs);
  void pandecode_cs_binary_v12(struct pandecode_context *ctx, uint64_t bin,
 diff --git a/src/panfrost/genxml/decode_common.c b/src/panfrost/genxml/decode_common.c
-index c0e816e..d0f5de1 100644
+index 26a8026..d09ea21 100644
 --- a/src/panfrost/genxml/decode_common.c
 +++ b/src/panfrost/genxml/decode_common.c
 @@ -417,6 +417,9 @@ pandecode_interpret_cs(struct pandecode_context *ctx, uint64_t queue_gpu_va,
@@ -95,7 +95,7 @@ index c0e816e..d0f5de1 100644
        pandecode_interpret_cs_v12(ctx, queue_gpu_va, size, gpu_id, regs);
        break;
 diff --git a/src/panfrost/genxml/gen_macros.h b/src/panfrost/genxml/gen_macros.h
-index b9e856f..a08e90a 100644
+index c1e8ab1..d5d06ed 100644
 --- a/src/panfrost/genxml/gen_macros.h
 +++ b/src/panfrost/genxml/gen_macros.h
 @@ -55,6 +55,9 @@
@@ -109,15 +109,15 @@ index b9e856f..a08e90a 100644
  #define GENX(X) X##_v12
  #include "genxml/v12_pack.h"
 diff --git a/src/panfrost/genxml/meson.build b/src/panfrost/genxml/meson.build
-index 3712b84..90539e6 100644
+index cece290..35edc05 100644
 --- a/src/panfrost/genxml/meson.build
 +++ b/src/panfrost/genxml/meson.build
 @@ -3,7 +3,7 @@
  # SPDX-License-Identifier: MIT
  
  pan_packers = []
--foreach packer : ['common', 'v4', 'v5', 'v6', 'v7', 'v9', 'v10', 'v12', 'v13']
-+foreach packer : ['common', 'v4', 'v5', 'v6', 'v7', 'v9', 'v10', 'v11', 'v12', 'v13']
+-foreach packer : ['common', 'v4', 'v5', 'v6', 'v7', 'v9', 'v10', 'v12', 'v13', 'v14']
++foreach packer : ['common', 'v4', 'v5', 'v6', 'v7', 'v9', 'v10', 'v11', 'v12', 'v13', 'v14']
    pan_packers += custom_target(
      packer + '_pack.h',
      input : ['gen_pack.py', packer + '.xml'],
@@ -125,8 +125,8 @@ index 3712b84..90539e6 100644
  
  libpanfrost_decode_per_arch = []
  
--foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13']
-+foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13']
+-foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13', '14']
++foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13', '14']
    libpanfrost_decode_per_arch += static_library(
      'pandecode-arch-v' + ver,
      ['decode.c', 'decode_jm.c', 'decode_csf.c', pan_packers],
@@ -2579,15 +2579,15 @@ index 0000000..f41e7ad
 +
 +</panxml>
 diff --git a/src/panfrost/lib/meson.build b/src/panfrost/lib/meson.build
-index 8c5b3d5..6b5180d 100644
+index 55b6757..58bd867 100644
 --- a/src/panfrost/lib/meson.build
 +++ b/src/panfrost/lib/meson.build
 @@ -4,7 +4,7 @@
  
  subdir('kmod')
  
--pixel_format_versions = ['5', '6', '7', '9', '10', '12', '13']
-+pixel_format_versions = ['5', '6', '7', '9', '10', '11', '12', '13']
+-pixel_format_versions = ['5', '6', '7', '9', '10', '12', '13', '14']
++pixel_format_versions = ['5', '6', '7', '9', '10', '11', '12', '13', '14']
  libpanfrost_pixel_format = []
  
  deps_for_libpanfrost = [dep_libdrm, idep_pan_packers, idep_mesautil, libpanfrost_model_dep]
@@ -2595,16 +2595,16 @@ index 8c5b3d5..6b5180d 100644
  
  libpanfrost_per_arch = []
  
--foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13']
-+foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13']
+-foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13', '14']
++foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13', '14']
    libpanfrost_per_arch += static_library(
      'pan-arch-v' + ver,
      [
 diff --git a/src/panfrost/lib/pan_format.h b/src/panfrost/lib/pan_format.h
-index 7c641c2..17ada27 100644
+index f544432..2b644e6 100644
 --- a/src/panfrost/lib/pan_format.h
 +++ b/src/panfrost/lib/pan_format.h
-@@ -164,6 +164,8 @@ extern const struct pan_blendable_format
+@@ -173,6 +173,8 @@ extern const struct pan_blendable_format
     pan_blendable_formats_v9[PIPE_FORMAT_COUNT];
  extern const struct pan_blendable_format
     pan_blendable_formats_v10[PIPE_FORMAT_COUNT];
@@ -2613,32 +2613,32 @@ index 7c641c2..17ada27 100644
  extern const struct pan_blendable_format
     pan_blendable_formats_v12[PIPE_FORMAT_COUNT];
  extern const struct pan_blendable_format
-@@ -182,6 +184,7 @@ pan_blendable_format_table(unsigned arch)
+@@ -193,6 +195,7 @@ pan_blendable_format_table(unsigned arch)
     FMT_TABLE(7);
     FMT_TABLE(9);
     FMT_TABLE(10);
 +   FMT_TABLE(11);
     FMT_TABLE(12);
     FMT_TABLE(13);
- #undef FMT_TABLE
-@@ -197,6 +200,7 @@ extern const struct pan_format pan_pipe_format_v6[PIPE_FORMAT_COUNT];
+    FMT_TABLE(14);
+@@ -209,6 +212,7 @@ extern const struct pan_format pan_pipe_format_v6[PIPE_FORMAT_COUNT];
  extern const struct pan_format pan_pipe_format_v7[PIPE_FORMAT_COUNT];
  extern const struct pan_format pan_pipe_format_v9[PIPE_FORMAT_COUNT];
  extern const struct pan_format pan_pipe_format_v10[PIPE_FORMAT_COUNT];
 +extern const struct pan_format pan_pipe_format_v11[PIPE_FORMAT_COUNT];
  extern const struct pan_format pan_pipe_format_v12[PIPE_FORMAT_COUNT];
  extern const struct pan_format pan_pipe_format_v13[PIPE_FORMAT_COUNT];
- 
-@@ -211,6 +215,7 @@ pan_format_table(unsigned arch)
+ extern const struct pan_format pan_pipe_format_v14[PIPE_FORMAT_COUNT];
+@@ -224,6 +228,7 @@ pan_format_table(unsigned arch)
     FMT_TABLE(7);
     FMT_TABLE(9);
     FMT_TABLE(10);
 +   FMT_TABLE(11);
     FMT_TABLE(12);
     FMT_TABLE(13);
- #undef FMT_TABLE
+    FMT_TABLE(14);
 diff --git a/src/panfrost/libpan/libpan.h b/src/panfrost/libpan/libpan.h
-index ed7c5c6..def6803 100644
+index cc79ea9..2cd3b8b 100644
 --- a/src/panfrost/libpan/libpan.h
 +++ b/src/panfrost/libpan/libpan.h
 @@ -24,6 +24,8 @@
@@ -2651,7 +2651,7 @@ index ed7c5c6..def6803 100644
  #include "libpan_v12.h"
  #elif (PAN_ARCH == 13)
 diff --git a/src/panfrost/libpan/libpan_shaders.h b/src/panfrost/libpan/libpan_shaders.h
-index 5154cef..b483a39 100644
+index d51761a..61ffbf4 100644
 --- a/src/panfrost/libpan/libpan_shaders.h
 +++ b/src/panfrost/libpan/libpan_shaders.h
 @@ -22,6 +22,8 @@
@@ -2664,31 +2664,31 @@ index 5154cef..b483a39 100644
  #include "libpan_shaders_v12.h"
  #elif (PAN_ARCH == 13)
 diff --git a/src/panfrost/libpan/meson.build b/src/panfrost/libpan/meson.build
-index 9bf4363..b377909 100644
+index dfe40ff..b2e077e 100644
 --- a/src/panfrost/libpan/meson.build
 +++ b/src/panfrost/libpan/meson.build
-@@ -10,7 +10,7 @@ libpan_shader_files = files(
+@@ -11,7 +11,7 @@ libpan_shader_files = files(
  
  idep_libpan_per_arch = {}
  
--foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13']
-+foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13']
+-foreach ver : ['4', '5', '6', '7', '9', '10', '12', '13', '14']
++foreach ver : ['4', '5', '6', '7', '9', '10', '11', '12', '13', '14']
    libpan_spv = custom_target(
      input : libpan_shader_files,
      output : 'libpan_v' + ver + '.spv',
 diff --git a/src/panfrost/model/pan_model.c b/src/panfrost/model/pan_model.c
-index f9861ac..947ba38 100644
+index 22fb4f7..03a847a 100644
 --- a/src/panfrost/model/pan_model.c
 +++ b/src/panfrost/model/pan_model.c
-@@ -91,6 +91,11 @@ const struct pan_model pan_model_list[] = {
-    VALHALL_MODEL(PAN_PROD_ID(10, 12, 4), 4, "G310v5",   "TVAx", MODEL_ANISO(ALL),  MODEL_TB_SIZES(32768, 16384),
-                                               MODEL_RATES(4, 8,  64)),
+@@ -99,6 +99,11 @@ const struct pan_model pan_model_list[] = {
+    VALHALL_MODEL(PAN_PROD_ID(10, 12, 4), 4, "G310v5",   "G710", MODEL_ANISO(ALL),  MODEL_TB_SIZES(32768, 16384),
+                                               MODEL_RATES_X(4, 8, 16,  64,  64, 16)),
  
-+   VALHALL_MODEL(PAN_PROD_ID(11, 8, 2), 4, "G715", "TTUx", MODEL_ANISO(ALL), MODEL_TB_SIZES(32768, 16384),
++   VALHALL_MODEL(PAN_PROD_ID(11, 8, 2), 4, "G715",  "G715", MODEL_ANISO(ALL),  MODEL_TB_SIZES(32768, 16384),
 +                                              MODEL_RATES(4, 8, 128)),
-+   VALHALL_MODEL(PAN_PROD_ID(11, 8, 3), 4, "G615", "TTUx", MODEL_ANISO(ALL), MODEL_TB_SIZES(32768, 16384),
++   VALHALL_MODEL(PAN_PROD_ID(11, 8, 3), 4, "G615",  "G715", MODEL_ANISO(ALL),  MODEL_TB_SIZES(32768, 16384),
 +                                              MODEL_RATES(4, 8, 128)),
 +
-    FIFTHGEN_MODEL(PAN_PROD_ID(12, 8, 0), 4, "G720",  "TTIx", MODEL_ANISO(ALL),  MODEL_TB_SIZES(65536, 32768),
-                                               MODEL_RATES(4, 8, 128)),
-    FIFTHGEN_MODEL(PAN_PROD_ID(13, 8, 0), 4, "G725",  "TKRx", MODEL_ANISO(ALL),  MODEL_TB_SIZES(65536, 65536),
+    FIFTHGEN_MODEL(PAN_PROD_ID(12, 8, 0), 4, "G720",  "G720", MODEL_ANISO(ALL),  MODEL_TB_SIZES(65536, 32768),
+                                               MODEL_RATES_X(4, 8, 32,  64, 128, 16)),
+    FIFTHGEN_MODEL(PAN_PROD_ID(13, 8, 0), 4, "G725",  "G725", MODEL_ANISO(ALL),  MODEL_TB_SIZES(65536, 65536),

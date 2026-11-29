@@ -4,9 +4,11 @@ alias_srcs rebuilt SSA array sources with the flags only, so the copy named
 array 0 at element 0. Wuthering Waves crashed in DCE on the Pad 4 when
 array 0 had already been removed.
 
+diff --git a/src/freedreno/ir3/ir3_alias.c b/src/freedreno/ir3/ir3_alias.c
+index 54b64b5..8e453c5 100644
 --- a/src/freedreno/ir3/ir3_alias.c
 +++ b/src/freedreno/ir3/ir3_alias.c
-@@ -121,6 +121,17 @@
+@@ -121,6 +121,17 @@ alias_srcs(struct ir3_instruction *instr)
           if (collect_src->flags & IR3_REG_SSA) {
              alias_src =
                 __ssa_src(instr, collect_src->def->instr, collect_src->flags);

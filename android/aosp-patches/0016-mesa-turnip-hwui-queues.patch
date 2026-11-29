@@ -8,10 +8,10 @@ addresses after queue 0's fence alone. With two queues, barriers between
 back-to-back acquire/release atomics are only removed up to workgroup scope.
 
 diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
-index be6f618..34bc2f3 100644
+index e8ef940..196ab9b 100644
 --- a/src/freedreno/vulkan/tu_device.cc
 +++ b/src/freedreno/vulkan/tu_device.cc
-@@ -1587,11 +1587,16 @@ static const VkQueueFamilyProperties tu_gfx_queue_family_properties = {
+@@ -1656,11 +1656,16 @@ static const VkQueueFamilyProperties tu_gfx_queue_family_properties = {
     .minImageTransferGranularity = { 1, 1, 1 },
  };
  
@@ -30,10 +30,10 @@ index be6f618..34bc2f3 100644
     .minImageTransferGranularity = { 1, 1, 1 },
  };
 diff --git a/src/freedreno/vulkan/tu_shader.cc b/src/freedreno/vulkan/tu_shader.cc
-index 53311f1..ffcf944 100644
+index 62c2386..30c9531 100644
 --- a/src/freedreno/vulkan/tu_shader.cc
 +++ b/src/freedreno/vulkan/tu_shader.cc
-@@ -2996,7 +2996,8 @@ tu_lower_nir(struct tu_device *dev,
+@@ -3263,7 +3263,8 @@ tu_lower_nir(struct tu_device *dev,
      * dEQP-VK.memory_model.message_passing.ext.u32.coherent.fence_atomic.atomicwrite.device.payload_local.image.guard_local.buffer.vert
      */
  

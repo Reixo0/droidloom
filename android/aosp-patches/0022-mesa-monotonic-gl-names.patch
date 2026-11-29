@@ -7,17 +7,8 @@ not have, as when a name it still holds reaches a newer object. Under
 KHR_no_error that crashed in st_CompressedTexSubImage and
 st_CopyImageSubData; with error checking its textures stayed empty.
 
---- a/src/mesa/main/hash.h
-+++ b/src/mesa/main/hash.h
-@@ -47,6 +47,8 @@
- struct _mesa_HashTable {
-    struct util_sparse_array array;
-    struct util_idalloc_sparse id_alloc;
-+   /* The last name handed out: new names count up from it. */
-+   GLuint LastKey;
-    simple_mtx_t Mutex;
- };
- 
+diff --git a/src/mesa/main/hash.c b/src/mesa/main/hash.c
+index 96e9d65..b8882cf 100644
 --- a/src/mesa/main/hash.c
 +++ b/src/mesa/main/hash.c
 @@ -39,6 +39,7 @@
@@ -28,7 +19,7 @@ st_CopyImageSubData; with error checking its textures stayed empty.
  #include "util/u_memory.h"
  
  /**
-@@ -185,17 +186,55 @@
+@@ -185,17 +186,55 @@ _mesa_HashWalk(struct _mesa_HashTable *table,
   * 
   * \return Starting key of a free block
   */
@@ -87,3 +78,16 @@ st_CopyImageSubData; with error checking its textures stayed empty.
  
     return true;
  }
+diff --git a/src/mesa/main/hash.h b/src/mesa/main/hash.h
+index 3c4d852..c524d1e 100644
+--- a/src/mesa/main/hash.h
++++ b/src/mesa/main/hash.h
+@@ -47,6 +47,8 @@
+ struct _mesa_HashTable {
+    struct util_sparse_array array;
+    struct util_idalloc_sparse id_alloc;
++   /* The last name handed out: new names count up from it. */
++   GLuint LastKey;
+    simple_mtx_t Mutex;
+ };
+ 
