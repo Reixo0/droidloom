@@ -1,7 +1,9 @@
 /* Copyright 2026 Droidloom. SPDX-License-Identifier: GPL-3.0-or-later */
 package com.android.systemui.notifications;
 
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
+import android.app.AlarmManager;
 import android.app.INotificationManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -12,7 +14,9 @@ import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.BroadcastReceiver;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
@@ -133,7 +137,11 @@ public final class NotificationBridge extends NotificationListenerService implem
         try {
             registerAsSystemService(context, new ComponentName(context, NotificationBridge.class), UserHandle.USER_SYSTEM);
             activeApps.start();
-            Log.i(TAG, "DROIDLOOM_NOTIFICATIONS_ABI=4;");
+            // PhoneStatusBarPolicy's alarm icon follows the same broadcast.
+            context.registerReceiverAsUser(new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent intent) { synchronized(lock) { appsDirty=true; lock.notifyAll(); } }
+            }, UserHandle.ALL, new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED), null, main);
+            Log.i(TAG, "DROIDLOOM_NOTIFICATIONS_ABI=5;");
             Thread worker = new Thread(this::connect, "droidloom-notifications");
             worker.setDaemon(true); worker.start();
         } catch (Exception e) { Log.e(TAG, "Notification listener registration failed: " + e.getClass().getSimpleName()); }
@@ -211,14 +219,14 @@ public final class NotificationBridge extends NotificationListenerService implem
             try (HostChannel current = HostChannel.open(HostChannel.NOTIFICATIONS)) {
                 socket=current;
                 DataOutputStream out=new DataOutputStream(current.getOutputStream());
-                send(out,new JSONObject().put("type","hello").put("abi",4));
+                send(out,new JSONObject().put("type","hello").put("abi",5));
                 current.setSoTimeout(5000);
                 DataInputStream input=new DataInputStream(current.getInputStream());
                 int helloLength=input.readInt();
                 if(helloLength<=0 || helloLength>4096) throw new IllegalArgumentException();
                 byte[] helloBytes=new byte[helloLength]; input.readFully(helloBytes);
                 JSONObject hello=new JSONObject(new String(helloBytes,StandardCharsets.UTF_8));
-                if(!"hello".equals(hello.optString("type")) || hello.optInt("abi")!=4) throw new IllegalArgumentException();
+                if(!"hello".equals(hello.optString("type")) || hello.optInt("abi")!=5) throw new IllegalArgumentException();
                 current.setSoTimeout(0);
                 connected=true;
                 Thread writer=new Thread(() -> writeSnapshots(current,out),"droidloom-notifications-out");
@@ -257,7 +265,10 @@ public final class NotificationBridge extends NotificationListenerService implem
                     if(stopped || !connected) return;
                     apps=appsDirty; appsDirty=false;
                 }
-                if(apps) send(out,new JSONObject().put("type","active").put("apps",activeApps.list()));
+                if(apps) {
+                    send(out,new JSONObject().put("type","active").put("apps",activeApps.list()));
+                    send(out,new JSONObject().put("type","alarm").put("at",nextAlarm()));
+                }
                 synchronized(lock) {
                     if(!dirty || !listening) continue;
                     entries=new ArrayList<>(active.values()); dirty=false;
@@ -641,7 +652,14 @@ public final class NotificationBridge extends NotificationListenerService implem
         try { socket.shutdownOutput(); } catch(Exception ignored) { }
         try { socket.close(); } catch(Exception ignored) { }
     }
+    /** The current user's next alarm clock, in milliseconds since the epoch, or 0 (PhoneStatusBarPolicy.updateAlarm). */
+    private long nextAlarm() {
+        try {
+            AlarmManager.AlarmClockInfo alarm=context.getSystemService(AlarmManager.class).getNextAlarmClock(ActivityManager.getCurrentUser());
+            return alarm!=null && alarm.getTriggerTime()>0 ? alarm.getTriggerTime() : 0;
+        } catch(Exception e) { return 0; }
+    }
     private void disconnect() { connected=false; HostChannel current=socket; if(current!=null) closeSocket(current); synchronized(lock) { lock.notifyAll(); } }
     @Override public void close() { stopped=true; disconnect(); synchronized(lock) { forgetAll(); } try { unregisterAsSystemService(); } catch(Exception ignored) { } }
-    public void dump(PrintWriter out) { synchronized(lock) { out.println("DROIDLOOM_NOTIFICATIONS_ABI=4; notificationsListening="+listening+" notificationsConnected="+connected+" activeNotifications="+active.size()); } }
+    public void dump(PrintWriter out) { synchronized(lock) { out.println("DROIDLOOM_NOTIFICATIONS_ABI=5; notificationsListening="+listening+" notificationsConnected="+connected+" activeNotifications="+active.size()); } }
 }

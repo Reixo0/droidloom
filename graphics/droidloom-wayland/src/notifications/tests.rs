@@ -190,10 +190,10 @@ fn dbus_and_android_socket_lifecycle() {
         let bridge = serve(&listener, &state, conn, unsafe { libc::getuid() }, &grants);
         let checks = async {
             let socket = Async::<UnixStream>::connect(&path).await.unwrap();
-            frame(&socket, serde_json::json!({"type":"hello","abi":4})).await;
+            frame(&socket, serde_json::json!({"type":"hello","abi":5})).await;
             assert_eq!(
                 reply(&socket).await,
-                serde_json::json!({"type":"hello","abi":4})
+                serde_json::json!({"type":"hello","abi":5})
             );
             snapshot(&socket, &[note("v1")]).await;
             match timeout(rx.recv()).await.unwrap() {
@@ -303,10 +303,10 @@ fn dbus_and_android_socket_lifecycle() {
             // Reconnecting Android sends a snapshot without duplicating an unchanged item.
             drop(socket);
             let socket = Async::<UnixStream>::connect(&path).await.unwrap();
-            frame(&socket, serde_json::json!({"type":"hello","abi":4})).await;
+            frame(&socket, serde_json::json!({"type":"hello","abi":5})).await;
             assert_eq!(
                 reply(&socket).await,
-                serde_json::json!({"type":"hello","abi":4})
+                serde_json::json!({"type":"hello","abi":5})
             );
             snapshot(&socket, &[note("v4")]).await;
             quiet(&rx).await;
@@ -452,7 +452,7 @@ fn deltas_require_sync_and_stale_removal_cannot_delete_newer_versions() {
         known: BTreeMap::new(),
         synced: false,
     };
-    peer.ingest(&encoded(serde_json::json!({"type":"hello","abi":4})))
+    peer.ingest(&encoded(serde_json::json!({"type":"hello","abi":5})))
         .unwrap();
     assert!(
         peer.ingest(&encoded(
@@ -624,4 +624,36 @@ fn active_apps_are_bounded_and_listed_once() {
     assert!(!super::active::valid(&[app("", "")]));
     let many: Vec<_> = (0..65).map(|i| app(&format!("a.b{i}"), "")).collect();
     assert!(!super::active::valid(&many));
+}
+
+#[test]
+fn alarm_frames_need_hello_and_a_time() {
+    fn encoded(value: serde_json::Value) -> Vec<u8> {
+        let bytes = serde_json::to_vec(&value).unwrap();
+        let mut frame = (bytes.len() as u32).to_be_bytes().to_vec();
+        frame.extend(bytes);
+        frame
+    }
+    let peer = || Peer {
+        socket: Async::new(UnixStream::pair().unwrap().0).unwrap(),
+        buffer: vec![],
+        hello: false,
+        snapshot: None,
+        known: BTreeMap::new(),
+        synced: false,
+    };
+    let alarm = |at: i64| encoded(serde_json::json!({"type":"alarm","at":at}));
+    assert!(peer().ingest(&alarm(1)).is_err());
+    let mut peer = peer();
+    peer.ingest(&encoded(serde_json::json!({"type":"hello","abi":5})))
+        .unwrap();
+    assert!(matches!(
+        peer.ingest(&alarm(1_800_000_000_000)).unwrap().as_slice(),
+        [Update::Alarm(1_800_000_000_000)]
+    ));
+    assert!(matches!(
+        peer.ingest(&alarm(0)).unwrap().as_slice(),
+        [Update::Alarm(0)]
+    ));
+    assert!(peer.ingest(&alarm(-1)).is_err());
 }

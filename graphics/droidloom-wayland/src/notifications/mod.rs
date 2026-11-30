@@ -83,7 +83,7 @@ impl Bridge {
                     }
                 });
             })?;
-        eprintln!("DROIDLOOM_NOTIFICATIONS_ABI=4;");
+        eprintln!("DROIDLOOM_NOTIFICATIONS_ABI=5;");
         Ok(Self { stop, path })
     }
 }
@@ -302,6 +302,8 @@ enum Frame {
     End,
     /// The apps Android's task manager lists.
     Active { apps: Vec<active::App> },
+    /// The next alarm clock, milliseconds since the epoch, 0 for none.
+    Alarm { at: i64 },
 }
 struct Peer {
     socket: Async<UnixStream>,
@@ -316,6 +318,7 @@ enum Update {
     Post(Note),
     Remove { key: String, version: String },
     Active(Vec<active::App>),
+    Alarm(i64),
 }
 impl Peer {
     fn ingest(&mut self, bytes: &[u8]) -> Result<Vec<Update>> {
@@ -335,10 +338,11 @@ impl Peer {
             let frame: Frame = serde_json::from_slice(&self.buffer[4..length + 4])?;
             self.buffer.drain(..length + 4);
             match frame {
-                Frame::Hello { abi: 4 } if !self.hello => self.hello = true,
+                Frame::Hello { abi: 5 } if !self.hello => self.hello = true,
                 Frame::Active { apps } if self.hello && active::valid(&apps) => {
                     complete.push(Update::Active(apps));
                 }
+                Frame::Alarm { at } if self.hello && at >= 0 => complete.push(Update::Alarm(at)),
                 Frame::Begin if self.hello && self.snapshot.is_none() => {
                     self.snapshot = Some(BTreeMap::new())
                 }
@@ -716,12 +720,14 @@ async fn serve(
     let mut peer: Option<Peer> = None;
     let (commands, requests) = async_channel::bounded(32);
     let active = active::Service::start(&conn, commands.clone()).await;
+    let alarm = alarm::Service::start(&conn).await;
     let mut players = media::Players::new(commands);
     // Denial emits ActivationToken right before ActionInvoked for one tap.
     let mut activation: Option<(u32, String)> = None;
     loop {
         if peer.is_none() {
             active.set(Vec::new()).await;
+            alarm.set(0).await;
         }
         let event = future::race(
             future::race(
@@ -760,7 +766,7 @@ async fn serve(
                             if peer
                                 .as_ref()
                                 .unwrap()
-                                .send(serde_json::json!({"type":"hello","abi":4}))
+                                .send(serde_json::json!({"type":"hello","abi":5}))
                                 .await
                                 .is_err()
                             {
@@ -775,6 +781,7 @@ async fn serve(
                                     reconcile(&mut state, snapshot, &desktop, &mut players).await?
                                 }
                                 Update::Active(apps) => active.set(apps).await,
+                                Update::Alarm(at) => alarm.set(at).await,
                                 Update::Post(note) => {
                                     upsert(
                                         &mut state,
@@ -935,6 +942,7 @@ fn authenticated_peer(s: &UnixStream, expected_uid: u32) -> io::Result<bool> {
 }
 
 mod active;
+mod alarm;
 mod media;
 #[cfg(test)]
 mod tests;
