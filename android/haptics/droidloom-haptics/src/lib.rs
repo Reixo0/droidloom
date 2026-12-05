@@ -2,7 +2,10 @@
 //! patterns. Values are the frozen `android.hardware.vibrator` V4 enums.
 //!
 //! Durations suit the short linear motors of phones: a click is felt from
-//! about 10 ms. A pattern's strengths are relative; hapticd maps them to the
+//! about 10 ms. On the NX809J the haptic driver turns rumbles under 60 ms
+//! into the stock clicks by length, as the stock driver does (under 20 ms
+//! the light one, under 30 the middle one, under 60 the strong one), so
+//! the lengths here pick those: a click is 20 ms, a heavy one 30. A pattern's strengths are relative; hapticd maps them to the
 //! motor, or plays every nonzero step at full strength where it cannot.
 
 use droidloom_device_protocol::{MAX_STEPS, Step};
@@ -67,31 +70,30 @@ const fn step(ms: u32, intensity: f32) -> Step {
 }
 
 /// The pattern of `effect` at `strength` (`EffectStrength`: light 0,
-/// medium 1, strong 2).
+/// medium 1, strong 2). Like the NX809J's stock HAL, which plays every
+/// predefined effect at the haptic driver's full gain and picks the click
+/// by length, the strength does not change it; the click's length does.
 pub fn effect_steps(effect: i32, strength: i8) -> Option<Vec<Step>> {
-    let scale = match strength {
-        0 => 0.5,
-        1 => 0.75,
-        2 => 1.0,
-        _ => return None,
-    };
+    if !(0..=2).contains(&strength) {
+        return None;
+    }
     let steps: &[Step] = match effect {
-        effect::CLICK => const { &[step(14, 0.8)] },
-        effect::DOUBLE_CLICK => const { &[step(14, 0.8), step(80, 0.0), step(14, 0.8)] },
-        effect::TICK => const { &[step(8, 0.5)] },
+        effect::CLICK => const { &[step(20, 1.0)] },
+        effect::DOUBLE_CLICK => const { &[step(20, 1.0), step(80, 0.0), step(20, 1.0)] },
+        effect::TICK => const { &[step(10, 1.0)] },
         effect::THUD => const { &[step(30, 1.0)] },
-        effect::POP => const { &[step(10, 0.6)] },
-        effect::HEAVY_CLICK => const { &[step(20, 1.0)] },
-        effect::TEXTURE_TICK => const { &[step(5, 0.35)] },
+        effect::POP => const { &[step(10, 1.0)] },
+        effect::HEAVY_CLICK => const { &[step(30, 1.0)] },
+        effect::TEXTURE_TICK => const { &[step(5, 1.0)] },
         _ => return None,
     };
-    Some(scaled(steps, scale))
+    Some(steps.to_vec())
 }
 
 fn primitive_steps(primitive: i32) -> Option<&'static [Step]> {
     Some(match primitive {
         primitive::NOOP => &[],
-        primitive::CLICK => const { &[step(14, 0.9)] },
+        primitive::CLICK => const { &[step(20, 1.0)] },
         primitive::THUD => const { &[step(30, 1.0)] },
         primitive::SPIN => const { &[step(25, 0.5), step(25, 0.8), step(25, 0.5)] },
         primitive::QUICK_RISE => const { &[step(15, 0.3), step(15, 0.6), step(15, 1.0)] },
@@ -209,9 +211,9 @@ mod tests {
         .unwrap();
         assert_eq!(
             steps,
-            vec![step(14, 0.9), step(50, 0.0), step(10, 0.3)]
+            vec![step(20, 1.0), step(50, 0.0), step(10, 0.3)]
         );
-        assert_eq!(total_ms(&steps), 74);
+        assert_eq!(total_ms(&steps), 80);
     }
 
     #[test]
