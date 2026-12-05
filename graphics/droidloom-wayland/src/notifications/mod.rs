@@ -23,8 +23,8 @@ use zbus::{Connection, MatchRule, Message, MessageStream, Proxy, message::Type, 
 const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
 // Room for a 96 px large icon in hex next to the longest texts.
-// A player carries its art (≤ 300 KB hex), a 96 px icon and up to four 96 px
-// button icons: up to about 800 KB of JSON.
+// A player carries its art (≤ 300 KB hex), a 96 px icon, a 96 px small icon
+// and up to four 96 px button icons: up to about 900 KB of JSON.
 const MAX_FRAME: usize = 1 << 20;
 const MAX_ACTIVE: usize = 256;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -130,16 +130,23 @@ struct Note {
     component: String,
     /// The 96 px large icon (a contact photo, say) as RGBA hex, or empty.
     large_icon: String,
-    /// The 48 px small icon (the status bar's, white on clear) as RGBA hex,
-    /// or empty.
+    /// The small icon (the status bar's, white on clear) as RGBA hex: 96 px
+    /// (48 px from older SystemUI builds), or empty.
     #[serde(default)]
     small_icon: String,
     /// The channel's name, or empty.
     #[serde(default)]
     channel: String,
+    /// Notification.number: the count the app gives, 0 for none.
+    #[serde(default)]
+    number: i32,
     /// Whether the user may change the channel's importance.
     #[serde(default)]
     configurable: bool,
+    /// Notification.EXTRA_SUB_TEXT: the header's extra line (a download's
+    /// time left), or empty.
+    #[serde(default)]
+    sub_text: String,
     /// The last MessagingStyle messages, oldest first.
     messages: Vec<ChatMessage>,
     /// A media notification's session: the host shows a player instead.
@@ -258,9 +265,10 @@ impl Note {
             && self.urgency <= 2
             && rgba_hex(&self.icon, 48)
             && rgba_hex(&self.large_icon, 96)
-            && rgba_hex(&self.small_icon, 48)
+            && (rgba_hex(&self.small_icon, 96) || rgba_hex(&self.small_icon, 48))
             && self.channel.len() <= 1024
             && !self.channel.contains('\0')
+            && self.number >= 0
             && self.group.len() <= 512
             && self.category.len() <= 64
             && (-1..=100).contains(&self.progress)
@@ -529,15 +537,22 @@ fn notify_hints(n: &Note, quiet: bool) -> (&'static str, HashMap<&'static str, V
     if let Ok(pixels) = hex::decode(&n.small_icon)
         && !pixels.is_empty()
     {
+        let side = (pixels.len() / 4).isqrt() as i32;
         hints.insert(
             "x-denial-small-icon",
-            Value::from((48i32, 48i32, 48i32 * 4, true, 8i32, 4i32, pixels)),
+            Value::from((side, side, side * 4, true, 8i32, 4i32, pixels)),
         );
     }
     if !n.channel.is_empty() {
         hints.insert("x-denial-channel", Value::from(n.channel.as_str()));
     }
     hints.insert("x-denial-controls", Value::from(n.controls()));
+    if n.number > 0 {
+        hints.insert("x-denial-number", Value::from(n.number));
+    }
+    if !n.sub_text.is_empty() {
+        hints.insert("x-denial-sub-text", Value::from(n.sub_text.as_str()));
+    }
     if n.progress >= 0 {
         hints.insert("value", Value::from(n.progress));
     }

@@ -351,6 +351,10 @@ public final class NotificationBridge extends NotificationListenerService implem
                 .put("large_icon",player!=null?"":largeIcon(n))
                 // The status bar icon, white on clear; the host tints it.
                 .put("small_icon",smallIcon(n))
+                // The app's count (EvolutionX's statusbar_notif_count badge).
+                .put("number",Math.max(0,n.number))
+                // The header's sub text (a download's time left), or empty.
+                .put("sub_text",text(extras.getCharSequence(Notification.EXTRA_SUB_TEXT),256))
                 // The notification settings: the channel's name, and whether the user may
                 // change its importance (SystemUI's NotificationInfo rules).
                 .put("channel",channel==null?"":text(channel.getName(),256))
@@ -575,7 +579,9 @@ public final class NotificationBridge extends NotificationListenerService implem
         INotificationManager.Stub.asInterface(ServiceManager.getService("notification"))
                 .updateNotificationChannelForPackage(sbn.getPackageName(),sbn.getUid(),update);
     }
-    private String smallIcon(Notification n) { return smallIcon(n,48); }
+    /** 96 px = 4 px per dp of the 24 dp icon: the status bar draws it at
+     *  15 dp (~44 px here), and a 48 px source blurred there. */
+    private String smallIcon(Notification n) { return smallIcon(n,96); }
     private String smallIcon(Notification n,int size) {
         if(n.getSmallIcon()==null) return "";
         try { return pixels(n.getSmallIcon().loadDrawable(context),size); } catch(Exception e) { return ""; }

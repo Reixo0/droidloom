@@ -102,7 +102,9 @@ fn note(version: &str) -> Note {
         large_icon: String::new(),
         small_icon: String::new(),
         channel: String::new(),
+        number: 0,
         configurable: false,
+        sub_text: String::new(),
         messages: vec![],
         media: None,
     }
@@ -606,6 +608,32 @@ fn custom_action_icons_are_squares_up_to_96_px() {
     assert!(!square_rgba_hex(&side(97), 96));
     assert!(!square_rgba_hex(&"7f".repeat(48 * 40 * 4), 96));
     assert!(!square_rgba_hex(&"zz".repeat(48 * 48 * 4), 96));
+}
+
+#[test]
+fn small_icons_are_96_or_48_px() {
+    let with = |n: usize| Note {
+        small_icon: "7f".repeat(n * n * 4),
+        ..note("1")
+    };
+    assert!(with(96).valid());
+    assert!(with(48).valid());
+    assert!(!with(64).valid());
+    assert!(!with(97).valid());
+}
+
+#[test]
+fn counts_travel_only_when_given() {
+    let n = note("1");
+    assert!(!notify_hints(&n, false).1.contains_key("x-denial-number"));
+    let n = Note {
+        number: 3,
+        ..note("1")
+    };
+    assert!(n.valid());
+    let (_, hints) = notify_hints(&n, false);
+    assert_eq!(i32::try_from(hints.get("x-denial-number").unwrap()).unwrap(), 3);
+    assert!(!Note { number: -1, ..note("1") }.valid());
 }
 
 #[test]
