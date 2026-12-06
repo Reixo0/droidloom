@@ -98,6 +98,9 @@ impl Drop for Bridge {
 struct Action {
     key: String,
     label: String,
+    /// The action's intent name (DeskClock's PAUSE_TIMER, say), or empty.
+    #[serde(default)]
+    intent: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -147,6 +150,18 @@ struct Note {
     /// time left), or empty.
     #[serde(default)]
     sub_text: String,
+    /// The channel's id, or empty.
+    #[serde(default)]
+    channel_id: String,
+    /// Milliseconds since the epoch the notification's chronometer counts
+    /// from (or down to, with `count_down`); 0 for none.
+    #[serde(default)]
+    chronometer: i64,
+    #[serde(default)]
+    count_down: bool,
+    /// CallStyle: incoming, ongoing or screening; empty for none.
+    #[serde(default)]
+    call: String,
     /// The last MessagingStyle messages, oldest first.
     messages: Vec<ChatMessage>,
     /// A media notification's session: the host shows a player instead.
@@ -268,6 +283,14 @@ impl Note {
             && (rgba_hex(&self.small_icon, 96) || rgba_hex(&self.small_icon, 48))
             && self.channel.len() <= 1024
             && !self.channel.contains('\0')
+            && self.channel_id.len() <= 1024
+            && !self.channel_id.contains('\0')
+            && self.chronometer >= 0
+            && matches!(self.call.as_str(), "" | "incoming" | "ongoing" | "screening")
+            && self
+                .actions
+                .iter()
+                .all(|a| a.intent.len() <= 1024 && !a.intent.contains('\0'))
             && self.number >= 0
             && self.group.len() <= 512
             && self.category.len() <= 64
@@ -568,6 +591,26 @@ fn notify_hints(n: &Note, quiet: bool) -> (&'static str, HashMap<&'static str, V
         hints.insert("x-denial-group-summary", Value::from(true));
     }
     hints.insert("x-denial-time", Value::from(n.when));
+    hints.insert("x-denial-package", Value::from(n.package.as_str()));
+    if !n.channel_id.is_empty() {
+        hints.insert("x-denial-channel-id", Value::from(n.channel_id.as_str()));
+    }
+    if n.chronometer > 0 {
+        hints.insert("x-denial-chronometer", Value::from(n.chronometer));
+        hints.insert("x-denial-count-down", Value::from(n.count_down));
+    }
+    if !n.call.is_empty() {
+        hints.insert("x-denial-call", Value::from(n.call.as_str()));
+    }
+    let intents: Vec<(&str, &str)> = n
+        .actions
+        .iter()
+        .filter(|a| !a.intent.is_empty())
+        .map(|a| (a.key.as_str(), a.intent.as_str()))
+        .collect();
+    if !intents.is_empty() {
+        hints.insert("x-denial-action-intents", Value::from(intents));
+    }
     if !n.messages.is_empty() {
         let messages: Vec<(&str, &str)> = n
             .messages

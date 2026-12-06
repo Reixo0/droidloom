@@ -320,7 +320,8 @@ public final class NotificationBridge extends NotificationListenerService implem
             Notification.Action action=n.actions[i];
             // The standard D-Bus interface has no portable inline-reply field.
             if(action.actionIntent!=null && action.getRemoteInputs()==null)
-                actions.put(new JSONObject().put("key","action-"+i).put("label",text(action.title,256)));
+                actions.put(new JSONObject().put("key","action-"+i).put("label",text(action.title,256))
+                        .put("intent",intentName(action.actionIntent)));
         }
         int max=extras.getInt(Notification.EXTRA_PROGRESS_MAX,0), value=extras.getInt(Notification.EXTRA_PROGRESS,0);
         int progress=max>0 && !extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)
@@ -330,6 +331,7 @@ public final class NotificationBridge extends NotificationListenerService implem
         NotificationChannel channel=entry.channel;
         Media session; synchronized(lock) { session=media.get(sbn.getKey()); }
         JSONObject player=session==null?null:player(session,sbn,n,extras);
+        long[] chrono=chronometer(sbn,n,extras);
         return new JSONObject().put("key",sbn.getKey()).put("version",entry.version).put("package",sbn.getPackageName())
                 .put("app",text(label,256)).put("title",title).put("body",body).put("actions",actions)
                 // Android HIGH requests a heads-up alert; it does not mean a critical
@@ -355,6 +357,12 @@ public final class NotificationBridge extends NotificationListenerService implem
                 .put("number",Math.max(0,n.number))
                 // The header's sub text (a download's time left), or empty.
                 .put("sub_text",text(extras.getCharSequence(Notification.EXTRA_SUB_TEXT),256))
+                // For EvolutionX's Dynamic Bar: the channel id and DeskClock's action intents
+                // tell a timer from a stopwatch; the chronometer gives its time; CallStyle a call.
+                .put("channel_id",channel==null?"":text(channel.getId(),1024))
+                .put("chronometer",chrono[0])
+                .put("count_down",chrono[1]!=0)
+                .put("call",callType(n,extras))
                 // The notification settings: the channel's name, and whether the user may
                 // change its importance (SystemUI's NotificationInfo rules).
                 .put("channel",channel==null?"":text(channel.getName(),256))
@@ -600,6 +608,49 @@ public final class NotificationBridge extends NotificationListenerService implem
             messages.put(new JSONObject().put("sender",text(sender,256)).put("text",text(message.getText(),1024)));
         }
         return messages;
+    }
+    /** The intent's action name (DeskClock's START_TIMER, say), as NotificationIslandManager reads it. */
+    private static String intentName(PendingIntent pending) {
+        try { Intent intent=pending==null?null:pending.getIntent(); return intent==null||intent.getAction()==null?"":text(intent.getAction(),1024); }
+        catch(Exception e) { return ""; }
+    }
+    /**
+     * Epoch ms the notification's chronometer counts from (or down to): the
+     * standard one when it shows it, else the Chronometer of its own layout
+     * (DeskClock's timer and stopwatch), as NotificationIslandManager reads it.
+     */
+    private long[] chronometer(StatusBarNotification sbn, Notification n, Bundle extras) {
+        if(extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+            return new long[]{Math.max(0,n.when),extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)?1:0};
+        android.widget.Chronometer view=customChronometer(sbn,n);
+        if(view==null) return new long[]{0,0};
+        return new long[]{Math.max(0,System.currentTimeMillis()+(view.getBase()-SystemClock.elapsedRealtime())),view.isCountDown()?1:0};
+    }
+    private android.widget.Chronometer customChronometer(StatusBarNotification sbn, Notification n) {
+        android.widget.RemoteViews views=n.contentView!=null?n.contentView:n.bigContentView;
+        if(views==null) return null;
+        try {
+            Context app=context.createPackageContext(sbn.getPackageName(),Context.CONTEXT_RESTRICTED);
+            return findChronometer(views.apply(app,new android.widget.FrameLayout(context)));
+        } catch(Exception e) { return null; }
+    }
+    private static android.widget.Chronometer findChronometer(android.view.View view) {
+        if(view instanceof android.widget.Chronometer) return (android.widget.Chronometer)view;
+        if(view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++) { android.widget.Chronometer found=findChronometer(group.getChildAt(i)); if(found!=null) return found; }
+        }
+        return null;
+    }
+    /** Notification.CallStyle's call type, for a call notification. */
+    private static String callType(Notification n, Bundle extras) {
+        if(!Notification.CATEGORY_CALL.equals(n.category)) return "";
+        switch(extras.getInt(Notification.EXTRA_CALL_TYPE,0)) {
+            case 1: return "incoming";
+            case 2: return "ongoing";
+            case 3: return "screening";
+            default: return "";
+        }
     }
     /** RGBA8888 as hex: half the size of a JSON number array. */
     private static String pixels(Drawable drawable,int size) {

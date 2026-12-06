@@ -81,10 +81,12 @@ fn note(version: &str) -> Note {
             Action {
                 key: "default".into(),
                 label: "Open".into(),
+                intent: String::new(),
             },
             Action {
                 key: "action-0".into(),
                 label: "Action".into(),
+                intent: String::new(),
             },
         ],
         urgency: 1,
@@ -105,6 +107,10 @@ fn note(version: &str) -> Note {
         number: 0,
         configurable: false,
         sub_text: String::new(),
+        channel_id: String::new(),
+        chronometer: 0,
+        count_down: false,
+        call: String::new(),
         messages: vec![],
         media: None,
     }
