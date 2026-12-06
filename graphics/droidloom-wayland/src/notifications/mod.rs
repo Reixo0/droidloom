@@ -264,7 +264,7 @@ impl Note {
                 .all(|s| !s.contains('\0'))
             && self.urgency <= 2
             && rgba_hex(&self.icon, 48)
-            && rgba_hex(&self.large_icon, 96)
+            && (rgba_hex(&self.large_icon, 144) || rgba_hex(&self.large_icon, 96))
             && (rgba_hex(&self.small_icon, 96) || rgba_hex(&self.small_icon, 48))
             && self.channel.len() <= 1024
             && !self.channel.contains('\0')
@@ -521,14 +521,16 @@ fn notify_hints(n: &Note, quiet: bool) -> (&'static str, HashMap<&'static str, V
         hints.insert("desktop-entry", Value::from(entry.clone()));
     }
     // Content artwork when Android has it, else the app icon itself.
-    let (size, pixels) = if n.large_icon.is_empty() {
-        (48i32, &n.icon)
+    let pixels = if n.large_icon.is_empty() {
+        &n.icon
     } else {
-        (96, &n.large_icon)
+        &n.large_icon
     };
     if let Ok(pixels) = hex::decode(pixels)
         && !pixels.is_empty()
     {
+        // 48 px app icon, or the 144 (formerly 96) px picture.
+        let size = (pixels.len() / 4).isqrt() as i32;
         hints.insert(
             "image-data",
             Value::from((size, size, size * 4, true, 8i32, 4i32, pixels)),

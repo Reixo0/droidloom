@@ -548,9 +548,12 @@ public final class NotificationBridge extends NotificationListenerService implem
         try { pixels=pixels(context.getPackageManager().getApplicationIcon(pkg),48); } catch(Exception ignored) { }
         icons.put(pkg,pixels); return pixels;
     }
+    /** Denial draws a sender's picture in a 40 dp circle (117 px here) and
+     *  the expanded right icon at 48 dp (140 px): 96 px came out soft. */
+    private static final int LARGE_ICON=144;
     private String largeIcon(Notification n) {
         if(n.getLargeIcon()==null) return "";
-        try { return pixels(n.getLargeIcon().loadDrawable(context),96); } catch(Exception e) { return ""; }
+        try { return pixels(n.getLargeIcon().loadDrawable(context),LARGE_ICON); } catch(Exception e) { return ""; }
     }
     private static boolean configurable(NotificationChannel channel, android.content.pm.ApplicationInfo info) {
         return channel!=null && !channel.isImportanceLockedByCriticalDeviceFunction()
