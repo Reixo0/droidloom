@@ -141,6 +141,10 @@ public final class NotificationBridge extends NotificationListenerService implem
             context.registerReceiverAsUser(new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent intent) { synchronized(lock) { appsDirty=true; lock.notifyAll(); } }
             }, UserHandle.ALL, new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED), null, main);
+            // NfcTile's state: the adapter turning on or off.
+            context.registerReceiverAsUser(new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent intent) { synchronized(lock) { appsDirty=true; lock.notifyAll(); } }
+            }, UserHandle.ALL, new IntentFilter(android.nfc.NfcAdapter.ACTION_ADAPTER_STATE_CHANGED), null, main);
             Log.i(TAG, "DROIDLOOM_NOTIFICATIONS_ABI=5;");
             Thread worker = new Thread(this::connect, "droidloom-notifications");
             worker.setDaemon(true); worker.start();
@@ -268,6 +272,7 @@ public final class NotificationBridge extends NotificationListenerService implem
                 if(apps) {
                     send(out,new JSONObject().put("type","active").put("apps",activeApps.list()));
                     send(out,new JSONObject().put("type","alarm").put("at",nextAlarm()));
+                    send(out,new JSONObject().put("type","nfc").put("state",nfcState()));
                 }
                 synchronized(lock) {
                     if(!dirty || !listening) continue;
@@ -673,6 +678,9 @@ public final class NotificationBridge extends NotificationListenerService implem
         try {
             if("media".equals(message.optString("type"))) { mediaCommand(message); return; }
             if("stop".equals(message.optString("type"))) { activeApps.stop(message.getString("package")); return; }
+            // Denial's Do Not Disturb: Android's own sounds and vibrations follow it (the QS tile's priority mode).
+            if("nfc".equals(message.optString("type"))) { setNfc(message.getBoolean("on")); return; }
+            if("zen".equals(message.optString("type"))) { requestInterruptionFilter(message.getBoolean("on")?INTERRUPTION_FILTER_PRIORITY:INTERRUPTION_FILTER_ALL); return; }
             Entry entry;
             synchronized(lock) { entry=active.get(message.getString("key")); }
             if(entry==null || !entry.version.equals(message.getString("version"))) return;
@@ -711,6 +719,27 @@ public final class NotificationBridge extends NotificationListenerService implem
         try { socket.shutdownInput(); } catch(Exception ignored) { }
         try { socket.shutdownOutput(); } catch(Exception ignored) { }
         try { socket.close(); } catch(Exception ignored) { }
+    }
+    /** NFC for the host's Quick Settings tile: -1 no adapter, 0 off, 1 on (NfcTile). */
+    private int nfcState() {
+        try {
+            android.nfc.NfcAdapter adapter=android.nfc.NfcAdapter.getDefaultAdapter(context);
+            return adapter==null ? -1 : adapter.isEnabled() ? 1 : 0;
+        } catch(RuntimeException e) { return -1; }
+    }
+    private void setNfc(boolean on) {
+        try {
+            android.nfc.NfcAdapter adapter=android.nfc.NfcAdapter.getDefaultAdapter(context);
+            if(adapter==null) return;
+            // A switch while NFC starts or stops (e.g. right after Android boots) leaves
+            // NfcService stuck in "turning on"; AOSP's NfcTile ignores taps then too.
+            int state=adapter.getAdapterState();
+            if(state==android.nfc.NfcAdapter.STATE_TURNING_ON || state==android.nfc.NfcAdapter.STATE_TURNING_OFF) {
+                Log.i(TAG,"NFC switch ignored: adapter is changing state");
+                return;
+            }
+            if(on) adapter.enable(); else adapter.disable();
+        } catch(RuntimeException e) { Log.w(TAG,"NFC switch failed: "+e.getClass().getSimpleName()); }
     }
     /** The current user's next alarm clock, in milliseconds since the epoch, or 0 (PhoneStatusBarPolicy.updateAlarm). */
     private long nextAlarm() {

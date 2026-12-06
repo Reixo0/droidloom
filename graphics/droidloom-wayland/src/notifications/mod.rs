@@ -335,6 +335,8 @@ enum Frame {
     Active { apps: Vec<active::App> },
     /// The next alarm clock, milliseconds since the epoch, 0 for none.
     Alarm { at: i64 },
+    /// NFC: -1 no adapter, 0 off, 1 on.
+    Nfc { state: i32 },
 }
 struct Peer {
     socket: Async<UnixStream>,
@@ -350,6 +352,7 @@ enum Update {
     Remove { key: String, version: String },
     Active(Vec<active::App>),
     Alarm(i64),
+    Nfc(i32),
 }
 impl Peer {
     fn ingest(&mut self, bytes: &[u8]) -> Result<Vec<Update>> {
@@ -374,6 +377,7 @@ impl Peer {
                     complete.push(Update::Active(apps));
                 }
                 Frame::Alarm { at } if self.hello && at >= 0 => complete.push(Update::Alarm(at)),
+                Frame::Nfc { state } if self.hello => complete.push(Update::Nfc(state)),
                 Frame::Begin if self.hello && self.snapshot.is_none() => {
                     self.snapshot = Some(BTreeMap::new())
                 }
@@ -781,6 +785,8 @@ async fn serve(
     let (commands, requests) = async_channel::bounded(32);
     let active = active::Service::start(&conn, commands.clone()).await;
     let alarm = alarm::Service::start(&conn).await;
+    let dnd = dnd::Watch::start(commands.clone());
+    let nfc = nfc::Service::start(&conn, commands.clone()).await;
     let mut players = media::Players::new(commands);
     // Denial emits ActivationToken right before ActionInvoked for one tap.
     let mut activation: Option<(u32, String)> = None;
@@ -788,6 +794,7 @@ async fn serve(
         if peer.is_none() {
             active.set(Vec::new()).await;
             alarm.set(0).await;
+            nfc.set(-1).await;
         }
         let event = future::race(
             future::race(
@@ -833,6 +840,12 @@ async fn serve(
                                 peer = None;
                                 continue;
                             }
+                            if let Some(zen) = dnd.current() {
+                                if peer.as_ref().unwrap().send(zen).await.is_err() {
+                                    peer = None;
+                                    continue;
+                                }
+                            }
                         }
                         let changed = !snapshots.is_empty();
                         for update in snapshots {
@@ -842,6 +855,7 @@ async fn serve(
                                 }
                                 Update::Active(apps) => active.set(apps).await,
                                 Update::Alarm(at) => alarm.set(at).await,
+                                Update::Nfc(state) => nfc.set(state).await,
                                 Update::Post(note) => {
                                     upsert(
                                         &mut state,
@@ -1003,6 +1017,8 @@ fn authenticated_peer(s: &UnixStream, expected_uid: u32) -> io::Result<bool> {
 
 mod active;
 mod alarm;
+mod dnd;
+mod nfc;
 mod media;
 #[cfg(test)]
 mod tests;
