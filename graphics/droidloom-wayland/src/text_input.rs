@@ -49,6 +49,8 @@ struct Edit {
     dismiss: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     show_request: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    inset: Option<u32>,
 }
 
 pub(super) struct TextInput {
@@ -68,6 +70,7 @@ pub(super) struct TextInput {
     panel_manager: Option<panel::DenialTextInputPanelManagerV1>,
     panel: Option<panel::DenialTextInputPanelV1>,
     dismissed: Option<Editor>,
+    keyboard_inset_px: u32,
 }
 
 impl TextInput {
@@ -113,6 +116,7 @@ impl TextInput {
             panel_manager: None,
             panel: None,
             dismissed: None,
+            keyboard_inset_px: 0,
         })
     }
 
@@ -167,6 +171,19 @@ impl TextInput {
         )
     }
 
+    pub fn set_keyboard_inset(&mut self, height_px: u32) {
+        if self.keyboard_inset_px == height_px {
+            return;
+        }
+        self.keyboard_inset_px = height_px;
+        if self.client.is_some() {
+            self.queue_edit(&Edit {
+                inset: Some(height_px),
+                ..Edit::default()
+            });
+        }
+    }
+
     pub fn note_touch(&mut self) {
         self.last_touch = Some(std::time::Instant::now());
     }
@@ -180,6 +197,12 @@ impl TextInput {
                 self.disconnect();
                 client.set_nonblocking(true)?;
                 self.client = Some(client);
+                if self.keyboard_inset_px > 0 {
+                    self.queue_edit(&Edit {
+                        inset: Some(self.keyboard_inset_px),
+                        ..Edit::default()
+                    });
+                }
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
             Err(error) => return Err(error),

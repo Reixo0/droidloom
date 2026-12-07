@@ -238,6 +238,7 @@ struct TaskWindow {
     viewport: Option<WpViewport>,
     fractional_scale: Option<WpFractionalScaleV1>,
     sync_surface: Option<WpLinuxDrmSyncobjSurfaceV1>,
+    keyboard_inset: Option<insets::DenialKeyboardInsetV1>,
     logical_size: Option<(u32, u32)>,
     buffer_size: (u32, u32),
     applied_scale_120: u32,
@@ -782,8 +783,8 @@ impl App {
             eprintln!("Droidloom kept the last valid window policy: {error}");
         }
         let over_host = package == overlay::SHARE_SHEET_PACKAGE;
-        let (window, viewport, fractional_scale, sync_surface) = if headless {
-            (None, None, None, None)
+        let (window, viewport, fractional_scale, sync_surface, keyboard_inset) = if headless {
+            (None, None, None, None, None)
         } else {
             let surface = self.compositor.create_surface(qh);
             let window = self
@@ -792,9 +793,13 @@ impl App {
             window.set_title(package.to_owned());
             window.set_app_id(package.to_owned());
             window.set_min_size(Some((1, 1)));
-            if let Some(manager) = &self.insets_manager {
+            let keyboard_inset = if let Some(manager) = &self.insets_manager {
                 manager.set_self_managed(window.wl_surface());
-            }
+                (manager.version() >= 2)
+                    .then(|| manager.get_keyboard_inset(window.wl_surface(), qh, object))
+            } else {
+                None
+            };
             // fractional-scale-v1 keeps the wl_surface at scale 1 and uses a
             // viewport to map the higher-resolution buffer into XDG logical
             // coordinates.
@@ -815,6 +820,7 @@ impl App {
                 Some(viewport),
                 Some(fractional_scale),
                 Some(sync_surface),
+                keyboard_inset,
             )
         };
         self.tasks.insert(
@@ -833,6 +839,7 @@ impl App {
                 viewport,
                 fractional_scale,
                 sync_surface,
+                keyboard_inset,
                 logical_size: None,
                 buffer_size: (0, 0),
                 applied_scale_120: FRACTIONAL_SCALE_DENOMINATOR,
@@ -1595,6 +1602,9 @@ impl App {
             if let Some(surface) = task.sync_surface.take() {
                 surface.destroy();
             }
+            if let Some(inset) = task.keyboard_inset.take() {
+                inset.destroy();
+            }
             if let Some(inhibitor) = task.idle_inhibitor.take() {
                 inhibitor.destroy();
             }
@@ -1645,6 +1655,9 @@ impl App {
         }
         if let Some(sync_surface) = task.sync_surface.take() {
             sync_surface.destroy();
+        }
+        if let Some(inset) = task.keyboard_inset.take() {
+            inset.destroy();
         }
         if let Some(inhibitor) = task.idle_inhibitor.take() {
             inhibitor.destroy();

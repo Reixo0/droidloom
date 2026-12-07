@@ -23,5 +23,31 @@ mod protocol {
     wayland_scanner::generate_client_code!("protocol/denial-insets-v1.xml");
 }
 
-pub(super) use protocol::denial_insets_manager_v1::DenialInsetsManagerV1;
+use wayland_client::{Connection, Dispatch, QueueHandle};
+
+use super::{App, TaskObjectId};
+use protocol::denial_keyboard_inset_v1;
+pub(super) use protocol::{
+    denial_insets_manager_v1::DenialInsetsManagerV1,
+    denial_keyboard_inset_v1::DenialKeyboardInsetV1,
+};
 wayland_client::delegate_noop!(super::App: ignore DenialInsetsManagerV1);
+
+impl Dispatch<DenialKeyboardInsetV1, TaskObjectId> for App {
+    fn event(
+        state: &mut Self,
+        _: &DenialKeyboardInsetV1,
+        event: denial_keyboard_inset_v1::Event,
+        object: &TaskObjectId,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        let denial_keyboard_inset_v1::Event::Inset { height, .. } = event;
+        let scale_120 = state
+            .tasks
+            .get(object)
+            .map_or(120, |task| task.applied_scale_120.max(120));
+        let px = ((u64::from(height) * u64::from(scale_120) + 60) / 120) as u32;
+        state.text_input.set_keyboard_inset(px);
+    }
+}

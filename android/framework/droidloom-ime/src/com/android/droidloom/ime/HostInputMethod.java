@@ -5,6 +5,8 @@ import com.android.droidloom.runtime.HostChannel;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import org.json.JSONObject;
@@ -23,9 +25,12 @@ public final class HostInputMethod extends InputMethodService {
     private Thread reader;
     private long session;
     private long showRequest;
+    private int currentTask;
     private boolean composing;
     private JSONObject state;
     private final EditorVisibility visibility = new EditorVisibility();
+    private int hostInsetPx;
+    private View insetView;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -34,14 +39,52 @@ public final class HostInputMethod extends InputMethodService {
     }
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
-    @Override public boolean onEvaluateInputViewShown() { return false; }
+    @Override public boolean onEvaluateInputViewShown() { return hostInsetPx > 0; }
+    @Override public View onCreateInputView() {
+        View view = new View(this);
+        view.setBackgroundColor(0);
+        view.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, hostInsetPx)));
+        insetView = view;
+        return view;
+    }
+
+    @Override public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+        outInsets.touchableRegion.setEmpty();
+    }
+
+    private void applyHostInset(int px) {
+        int clamped = Math.max(0, px);
+        if (clamped == hostInsetPx) return;
+        hostInsetPx = clamped;
+        if (insetView != null) {
+            ViewGroup.LayoutParams lp = insetView.getLayoutParams();
+            if (lp == null) {
+                lp = new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, clamped));
+            } else {
+                lp.height = Math.max(1, clamped);
+            }
+            insetView.setLayoutParams(lp);
+            insetView.requestLayout();
+        }
+        updateInputViewShown();
+        if (clamped > 0) {
+            showWindow(true);
+        } else {
+            super.hideWindow();
+        }
+    }
+
     @Override public boolean onShowInputRequested(int flags, boolean configChange) {
         android.util.Log.i("DroidloomIME", "show request configChange=" + configChange);
         showRequest++;
         visibility.show(getCurrentInputEditorInfo() != null
                 && getCurrentInputEditorInfo().inputType != InputType.TYPE_NULL);
         publish(visibility.isVisible());
-        return false;
+        return hostInsetPx > 0;
     }
 
     @Override public void hideWindow() {
@@ -55,12 +98,21 @@ public final class HostInputMethod extends InputMethodService {
     }
 
     @Override public void onStartInput(EditorInfo editor, boolean restarting) {
+        int task = editor == null || editor.extras == null ? 0
+                : editor.extras.getInt("com.android.droidloom.ime.task", 0);
+        int inputType = editor == null ? 0 : editor.inputType;
+        boolean editable = inputType != InputType.TYPE_NULL;
+        if (task > 0) {
+            currentTask = task;
+        } else if (!restarting) {
+            currentTask = 0;
+        }
         android.util.Log.i("DroidloomIME", "start input restarting=" + restarting
-                + " editable=" + (editor.inputType != InputType.TYPE_NULL));
+                + " editable=" + editable + " task=" + currentTask + " rawTask=" + task);
         super.onStartInput(editor, restarting);
         session++;
         composing = false;
-        visibility.start(editor.inputType != InputType.TYPE_NULL, restarting);
+        visibility.start(editable, restarting);
         publish(visibility.isVisible());
     }
 
@@ -75,8 +127,9 @@ public final class HostInputMethod extends InputMethodService {
     private void publish(boolean active) {
         try {
             EditorInfo editor = getCurrentInputEditorInfo();
-            int task = editor == null || editor.extras == null ? 0
+            int rawTask = editor == null || editor.extras == null ? 0
                     : editor.extras.getInt("com.android.droidloom.ime.task", 0);
+            int task = rawTask > 0 ? rawTask : currentTask;
             state = new JSONObject().put("session", session).put("active", active && task > 0)
                     .put("show_request", showRequest)
                     .put("task", active ? task : 0)
@@ -127,6 +180,10 @@ public final class HostInputMethod extends InputMethodService {
     }
 
     private void apply(JSONObject edit) {
+        if (edit.has("inset")) {
+            applyHostInset(edit.optInt("inset", 0));
+            return;
+        }
         if (state == null || !state.optBoolean("active")
                 || edit.optLong("session", -1) != session) return;
         if (edit.optBoolean("dismiss")) {
