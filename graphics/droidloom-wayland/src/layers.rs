@@ -803,9 +803,20 @@ impl App {
                         stream.waiting = None;
                         stream.end_wait("dropped at disconnect");
                         stream.staged.clear();
-                        stream.hide(None);
-                        if let Some(surface) = self.tasks[&object].surface() {
-                            surface.commit();
+                        // Share sheet motion: its layers stay while it slides down.
+                        let sliding = self
+                            .tasks
+                            .get_mut(&object)
+                            .and_then(|t| t.sheet.as_mut())
+                            .is_some_and(|m| m.close(Instant::now()));
+                        if !sliding {
+                            let task = self.tasks.get_mut(&object).unwrap();
+                            if let Some(stream) = task.layers.as_mut() {
+                                stream.hide(None);
+                            }
+                            if let Some(surface) = task.surface() {
+                                surface.commit();
+                            }
                         }
                         break;
                     }
@@ -1096,6 +1107,20 @@ impl App {
             height,
             count,
         } = commit;
+        // Share sheet motion: a scene without the sheet waits until it is down.
+        if let Some(motion) = self.tasks.get_mut(&object).and_then(|t| t.sheet.as_mut())
+            && motion.shown
+            && !stream.staged.failed()
+            && !stream
+                .staged
+                .layers()
+                .iter()
+                .any(|(l, _)| l.buffer != 0 && l.alpha != 0)
+            && motion.close(Instant::now())
+        {
+            stream.park(object, commit, "share sheet sliding down");
+            return Ok(());
+        }
         let task = &self.tasks[&object];
         let exact_geometry = stream.staged.layers().iter().all(|(l, _)| {
             let Some((lw, lh)) = task.logical_size else {
@@ -1235,6 +1260,26 @@ impl App {
         let (lw, lh) = task.logical_size.ok_or(PresenterError::Configuration(
             "layer task has no logical size",
         ))?;
+        // Share sheet motion: the scene's layers at their place in the slide.
+        let sheet_now = Instant::now();
+        if task.over_host {
+            let content = stream
+                .staged
+                .layers()
+                .iter()
+                .any(|(l, _)| l.buffer != 0 && l.alpha != 0);
+            let motion = task
+                .sheet
+                .get_or_insert_with(|| super::overlay::motion::Motion::new(sheet_now));
+            if content && motion.down(sheet_now) && !motion.destroy_after {
+                let root_alpha = motion.root_alpha.take();
+                *motion = super::overlay::motion::Motion::new(sheet_now);
+                motion.root_alpha = root_alpha;
+            }
+            motion.shown |= content;
+            motion.ticked = sheet_now;
+            motion.base.clear();
+        }
         // Retain the last composed image when direct children fully cover it.
         // Some compositors publish root textures and child layouts separately;
         // replacing the root with the backing can expose it during that handoff.
@@ -1341,6 +1386,7 @@ impl App {
                 })
             })?;
             let geometry = Geometry::new(&l, previous_id, (lw, lh), (width, height));
+            let geometry = sheet_place(task.sheet.as_mut(), sheet_now, &l, geometry, size, lh);
             v.update(geometry, Content::new(&l), |v, geometry_changed| {
                 if feedback_layer == Some(l.id) {
                     let proxy = self.presentation_time.feedback(&v.surface, qh)?;
@@ -1802,5 +1848,139 @@ mod tests {
         }
         assert!(carrier_size(0, 1356).is_err());
         assert!(carrier_size(610, 0).is_err());
+    }
+}
+
+/// Share sheet motion: a layer of the sheet's scene where the slide puts it
+/// now. Its place in the scene is kept as the base for the frames between.
+fn sheet_place(
+    motion: Option<&mut super::overlay::motion::Motion>,
+    now: Instant,
+    l: &Layer,
+    geometry: Geometry,
+    (width, height): (u32, u32),
+    logical_height: u32,
+) -> Geometry {
+    let Some(motion) = motion else {
+        return geometry;
+    };
+    let [x, y, w, h] = l.destination;
+    let base = super::overlay::motion::Base {
+        y: geometry.destination[1],
+        alpha: geometry.alpha,
+        dim: l.buffer == 0
+            && x <= 0
+            && y <= 0
+            && i64::from(x) + i64::from(w) >= i64::from(width)
+            && i64::from(y) + i64::from(h) >= i64::from(height),
+    };
+    motion.base.insert(l.id, base);
+    let (y, alpha) = motion.place(now, base, logical_height);
+    let [dx, _, dw, dh] = geometry.destination;
+    Geometry {
+        destination: [dx, y, dw, dh],
+        alpha,
+        opaque: geometry.opaque && alpha == u32::MAX,
+        ..geometry
+    }
+}
+
+impl App {
+    /// Share sheet motion: when the next frame of a moving sheet is due.
+    pub(super) fn sheet_deadline(&self) -> Option<Instant> {
+        self.tasks
+            .values()
+            .filter_map(|task| task.sheet.as_ref()?.deadline())
+            .min()
+    }
+
+    /// Share sheet motion between Android's scenes: move the sheet's layers
+    /// and fade its dim, then let a scene that waited for the exit follow
+    /// and the window go.
+    pub(super) fn sheet_tick(&mut self, now: Instant) -> Result<(), PresenterError> {
+        let mut down = Vec::new();
+        for (object, task) in &mut self.tasks {
+            let Some(motion) = task.sheet.as_mut() else {
+                continue;
+            };
+            if motion.deadline().is_none_or(|due| now < due) {
+                continue;
+            }
+            motion.ticked = now;
+            if let (Some(window), Some((_, lh)), Some(stream)) = (
+                task.window.as_ref(),
+                task.logical_size,
+                task.layers.as_mut(),
+            ) {
+                for (id, base) in &motion.base {
+                    let Some(view) = stream.views.get_mut(id) else {
+                        continue;
+                    };
+                    let Some(geometry) = view.geometry.as_mut() else {
+                        continue;
+                    };
+                    let (y, alpha) = motion.place(now, *base, lh);
+                    if (geometry.destination[1], geometry.alpha) == (y, alpha) {
+                        continue;
+                    }
+                    geometry.destination[1] = y;
+                    geometry.alpha = alpha;
+                    view.role.set_position(geometry.destination[0], y);
+                    view.alpha.set_multiplier(alpha);
+                    view.surface.commit();
+                }
+                if let Some(root_alpha) = &motion.root_alpha {
+                    root_alpha.set_multiplier(motion.root_level(now));
+                }
+                window.wl_surface().commit();
+            }
+            if motion.down(now) {
+                down.push(*object);
+            }
+        }
+        for object in down {
+            let task = self.tasks.get_mut(&object).unwrap();
+            let destroy = task.sheet.as_ref().is_some_and(|m| m.destroy_after);
+            if task.sheet.as_ref().is_some_and(|m| m.unmap_after) {
+                task.unmap_requested = true;
+                self.task_work
+                    .mark(object, readiness::UNMAP | readiness::CONFIG);
+            }
+            if let Some(stream) = task.layers.as_mut()
+                && !stream.connected
+            {
+                stream.hide(None);
+                if let Some(window) = task.window.as_ref() {
+                    window.wl_surface().commit();
+                }
+            }
+            self.task_work.mark(object, readiness::RELEASES);
+            if destroy {
+                self.destroy_task(object)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Share sheet motion: a composed frame on the sheet's root fades with the
+/// slide, from the first one.
+pub(super) fn sheet_composed(
+    over_host: bool,
+    sheet: &mut Option<super::overlay::motion::Motion>,
+    root: &wl_surface::WlSurface,
+    alpha: Option<&WpAlphaModifierV1>,
+    qh: &QueueHandle<App>,
+) {
+    if !over_host {
+        return;
+    }
+    let now = Instant::now();
+    let motion = sheet.get_or_insert_with(|| super::overlay::motion::Motion::new(now));
+    if motion.root_alpha.is_none() {
+        motion.root_alpha = alpha.map(|alpha| alpha.get_surface(root, qh, ()));
+    }
+    if let Some(root_alpha) = &motion.root_alpha {
+        root_alpha.set_multiplier(motion.root_level(now));
     }
 }

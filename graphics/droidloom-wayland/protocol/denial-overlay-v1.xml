@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="denial_overlay_v1">
+  <copyright>
+    SPDX-License-Identifier: GPL-3.0-or-later
+  </copyright>
+  <interface name="denial_overlay_manager_v1" version="1">
+    <description summary="a translucent window shown over the window in front">
+      Some application windows are sheets over whatever the user was in, not
+      apps of their own: Android's share sheet, for example, is a
+      translucent activity that dims the app it was opened from and shows
+      over it. The app underneath stays where it is and keeps running.
+
+      An application marks such a toplevel before its first buffer is
+      attached. The shell then treats the application window that has the
+      keyboard focus at that moment as the toplevel's transient parent, as
+      if it had been set with xdg_toplevel.set_parent: the toplevel is shown
+      over it as its dialog, the parent is neither hidden nor paused, and
+      the focus goes back to it when the toplevel closes. A parent set with
+      xdg_toplevel.set_parent takes precedence. Without a focused
+      application window the toplevel is an ordinary window.
+
+      The toplevel should not set an opaque region, so the parent shows
+      through where it draws nothing or draws with alpha.
+    </description>
+    <request name="show_over_focused">
+      <description summary="show a toplevel over the focused window">
+        Show this toplevel over the application window that has the
+        keyboard focus now. It takes effect immediately and lasts for the
+        wl_surface lifetime or until that window closes. Surfaces that are
+        not toplevels, and requests after the first buffer, are ignored.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+    <request name="destroy" type="destructor">
+      <description summary="release this manager binding">
+        Overlays already marked remain in effect.
+      </description>
+    </request>
+  </interface>
+</protocol>

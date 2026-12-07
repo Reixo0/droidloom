@@ -196,6 +196,24 @@ public final class DroidloomFrameworkControl {
             case 11: return DroidloomCredential.answer(service.mContext, request.getLong("id"),
                     request.getBoolean("confirmed"));
             case 12: return DroidloomCredential.chosen(request.getLong("id"));
+            case 13: {
+                // The host's copy chip: its text in Android's own share sheet.
+                String text = request.getString("text");
+                if (text.isEmpty() || text.length() > 16384) throw new IllegalArgumentException("Invalid share text");
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text);
+                service.mContext.getSystemService(PowerManager.class).wakeUp(
+                        SystemClock.uptimeMillis(), 1, "droidloom:share");
+                service.mWindowManager.dismissKeyguard(null, null);
+                Intent chooser = Intent.createChooser(send, null);
+                // As startActivity does for an app: without a creator token on the nested
+                // ACTION_SEND, intent-redirect hardening refuses the chooser's start of the
+                // picked app (INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN).
+                chooser.collectExtraIntentKeys(true);
+                service.mAmInternal.addCreatorToken(chooser, "android");
+                // IntentResolver requires a launching package.
+                return backend.launch(chooser, "android", 0, null, "android");
+            }
             default: throw new IllegalArgumentException("Unknown framework operation");
         }
     }

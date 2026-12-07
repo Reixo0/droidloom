@@ -146,6 +146,14 @@ enum Command {
         #[arg(long, default_value = DEFAULT_CELL_SPEC)]
         spec: PathBuf,
     },
+    /// Open Android's share sheet with plain text ("-" reads it from stdin).
+    Share {
+        /// The text to share.
+        text: String,
+        /// Android user identifier.
+        #[arg(long, default_value_t = 0)]
+        user: u32,
+    },
     /// List Android applications exported to the native launcher.
     Applications {
         /// Android user identifier.
@@ -317,6 +325,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 package,
                 component,
                 resolution,
+                user,
+            },
+            Command::Share { text, user } => ControlRequest::Share {
+                text: if text == "-" {
+                    let mut text = String::new();
+                    std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)?;
+                    text
+                } else {
+                    text
+                },
                 user,
             },
             Command::Applications { user } => ControlRequest::ListApplications { user },

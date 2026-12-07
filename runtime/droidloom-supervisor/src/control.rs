@@ -31,7 +31,7 @@ mod apk;
 #[path = "framework_control.rs"]
 mod framework_control;
 pub use framework_control::subscribe_applications;
-use framework_control::{framework_request, launch_in_cell, set_dpi_in_cell};
+use framework_control::{framework_request, launch_in_cell, set_dpi_in_cell, share_in_cell};
 
 #[path = "control_progress.rs"]
 mod progress;
@@ -159,6 +159,13 @@ pub enum ControlRequest {
         /// Initial Android task extent as WIDTHxHEIGHT pixels; restarts this app.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         resolution: Option<String>,
+        /// Android user identifier.
+        user: u32,
+    },
+    /// Open Android's share sheet for plain text (ACTION_SEND in a chooser).
+    Share {
+        /// The text, at most `MAX_SHARE_TEXT_BYTES` of UTF-8.
+        text: String,
         /// Android user identifier.
         user: u32,
     },
@@ -539,6 +546,7 @@ impl Daemon {
                 resolution.as_deref(),
                 user,
             ),
+            ControlRequest::Share { text, user } => self.share(peer_uid, &text, user),
             ControlRequest::ListApplications { user } => self.list_applications(peer_uid, user),
             ControlRequest::ApplicationIcon {
                 component,
@@ -1038,6 +1046,17 @@ impl Daemon {
         }
         let mut response = self.success(format!("read {package}"));
         response.application = Some(details);
+        Ok(response)
+    }
+
+    fn share(&self, peer_uid: u32, text: &str, user: u32) -> Result<ControlResponse, ControlError> {
+        validate_share_text(text)?;
+        validate_android_user(user)?;
+        let active = self.require_active_cell(peer_uid, None)?;
+        let init = active.ready_init(&self.progress)?;
+        let output = share_in_cell(init, text, user, &self.progress)?;
+        let mut response = self.success("opened the Android share sheet");
+        response.launch = Some(output);
         Ok(response)
     }
 
@@ -1616,6 +1635,18 @@ fn validate_component(component: &str) -> Result<(), ControlError> {
             "invalid flattened Android component {component:?}"
         )))
     }
+}
+
+/// Largest text the share sheet takes; it fits one framework request with its JSON escapes.
+pub const MAX_SHARE_TEXT_BYTES: usize = 12 * 1024;
+
+fn validate_share_text(text: &str) -> Result<(), ControlError> {
+    if text.is_empty() || text.len() > MAX_SHARE_TEXT_BYTES || text.contains('\0') {
+        return Err(ControlError::Invalid(format!(
+            "share text must be 1 through {MAX_SHARE_TEXT_BYTES} bytes without NUL"
+        )));
+    }
+    Ok(())
 }
 
 fn validate_android_user(user: u32) -> Result<(), ControlError> {

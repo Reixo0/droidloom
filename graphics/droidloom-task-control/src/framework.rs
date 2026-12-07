@@ -30,6 +30,8 @@ pub const CREDENTIAL: u16 = 10;
 pub const CREDENTIAL_ANSWER: u16 = 11;
 /// The user turned from a prompt's fingerprint to the host's screen lock.
 pub const CREDENTIAL_CHOSEN: u16 = 12;
+/// Open Android's share sheet for host text (ACTION_SEND in a chooser).
+pub const SHARE: u16 = 13;
 /// Error bit in a response opcode.
 pub const ERROR: u16 = 0x8000;
 

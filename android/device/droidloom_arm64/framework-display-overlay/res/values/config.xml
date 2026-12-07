@@ -21,4 +21,8 @@
          SurfaceFlinger picks per content within the peak and minimum
          settings, and the host follows its choice. -->
     <integer name="config_defaultRefreshRate">0</integer>
+    <!-- Adaptive icons are circles, as on Pixel phones (AOSP
+         IconShapeCircleOverlay): the share sheet and every other system
+         icon. Denial clips the launcher icons it gets to a circle too. -->
+    <string name="config_icon_mask" translatable="false">"M50 0A50 50,0,1,1,50 100A50 50,0,1,1,50 0Z"</string>
 </resources>

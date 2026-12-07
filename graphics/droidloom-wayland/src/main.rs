@@ -15,6 +15,7 @@ mod insets;
 mod orientation;
 mod layers;
 mod notifications;
+mod overlay;
 mod presentation_audit;
 mod readiness;
 mod resize;
@@ -258,6 +259,10 @@ struct TaskWindow {
     /// The task shows the one it opened over through its gaps, as a dialog
     /// does: its layers go over a clear root instead of the backing.
     see_through: bool,
+    /// A sheet over a host window (denial-overlay-v1): always see-through.
+    over_host: bool,
+    /// The sheet's slide and dim (overlay::motion), from its first scene.
+    sheet: Option<overlay::motion::Motion>,
     focused: bool,
     /// Denial minimized the window (xdg `suspended`): Android stops the task.
     suspended: bool,
@@ -350,6 +355,7 @@ struct App {
     xdg_shell: XdgShell,
     insets_manager: Option<insets::DenialInsetsManagerV1>,
     orientation_manager: Option<orientation::DenialOrientationManagerV1>,
+    overlay_manager: Option<overlay::DenialOverlayManagerV1>,
     frame_timeline_manager: Option<frame_timeline::Manager>,
     clock: clock::Clock,
     viewporter: WpViewporter,
@@ -775,6 +781,7 @@ impl App {
         if !headless && let Err(error) = self.window_policy.reload_policy() {
             eprintln!("Droidloom kept the last valid window policy: {error}");
         }
+        let over_host = package == overlay::SHARE_SHEET_PACKAGE;
         let (window, viewport, fractional_scale, sync_surface) = if headless {
             (None, None, None, None)
         } else {
@@ -797,6 +804,11 @@ impl App {
                 self.fractional_scale_manager
                     .get_fractional_scale(window.wl_surface(), qh, object);
             let sync_surface = self.sync_manager.get_surface(window.wl_surface(), qh, ());
+            // Before the first commit, while the window it opened from still
+            // has the focus.
+            if over_host && let Some(manager) = &self.overlay_manager {
+                manager.show_over_focused(window.wl_surface());
+            }
             window.commit();
             (
                 Some(window),
@@ -837,7 +849,9 @@ impl App {
                 content_opaque: false,
                 applied_opaque: None,
                 composed_root: false,
-                see_through: false,
+                see_through: over_host,
+                over_host,
+                sheet: None,
                 presentation_audit: droidloom_timing::traced(droidloom_timing::Diagnostic::Audit)
                     .then(presentation_audit::Audit::default),
                 focused: false,
@@ -1400,6 +1414,14 @@ impl App {
         };
         surface.attach(target.wayland.as_ref(), 0, 0);
         task.composed_root = true;
+        // Share sheet motion: a composed frame fades with the slide.
+        layers::sheet_composed(
+            task.over_host,
+            &mut task.sheet,
+            &surface,
+            self.layer_globals.alpha.as_ref(),
+            qh,
+        );
         let hide = task.suspended && task.hide_due.take().is_some();
         if layers_hidden {
             // Android damage compares app frames, not our constant root backing.
@@ -1677,6 +1699,13 @@ impl App {
             .tasks
             .get_mut(&object)
             .ok_or(PresenterError::UnknownTask(object))?;
+        // Share sheet motion: the window goes once the sheet is down.
+        if let Some(motion) = task.sheet.as_mut()
+            && motion.close(Instant::now())
+        {
+            motion.destroy_after = true;
+            return Ok(());
+        }
         task.closing = true;
         task.unmap_requested = true;
         self.task_work.mark(
@@ -1771,7 +1800,7 @@ impl App {
                     .tasks
                     .get_mut(&object)
                     .ok_or(PresenterError::UnknownTask(object))?;
-                task.see_through = see_through;
+                task.see_through = see_through || task.over_host;
                 if let Some(window) = task.window.as_ref().filter(|_| !task.closing) {
                     window.xdg_toplevel().set_parent(parent.as_ref());
                 }
@@ -2370,6 +2399,13 @@ impl WindowHandler for App {
             match endpoint.send_close(object) {
                 Ok(()) => {
                     if let Some(task) = self.tasks.get_mut(&object) {
+                        // Share sheet motion: unmap once the sheet is down.
+                        if let Some(motion) = task.sheet.as_mut()
+                            && motion.close(Instant::now())
+                        {
+                            motion.unmap_after = true;
+                            return;
+                        }
                         task.unmap_requested = true;
                         self.task_work
                             .mark(object, readiness::UNMAP | readiness::CONFIG);
@@ -3457,6 +3493,7 @@ fn run() -> Result<(), PresenterError> {
         xdg_shell,
         insets_manager: globals.bind(&qh, 1..=3, ()).ok(),
         orientation_manager: globals.bind(&qh, 1..=1, ()).ok(),
+        overlay_manager: globals.bind(&qh, 1..=1, ()).ok(),
         frame_timeline_manager: globals.bind(&qh, 1..=2, ()).ok(),
         clock: clock::Clock::new(),
         viewporter,
@@ -3584,6 +3621,7 @@ fn poll_sources(
     let now = Instant::now();
     app.report_stalled_scenes(now);
     app.hide_overdue(now)?;
+    app.sheet_tick(now)?; // share sheet motion
     let fallback_deadline = app.task_work.deadline(now, RELEASE_POLL_FALLBACK);
     let stall_deadline = app.stalled_scene_deadline();
     let hide_deadline = app.hide_deadline();
@@ -3687,6 +3725,7 @@ fn poll_sources(
         .chain(fallback_deadline)
         .chain(stall_deadline)
         .chain(hide_deadline)
+        .chain(app.sheet_deadline()) // share sheet motion
         .min();
     let timeout = if app.task_work.pending() {
         0 // Flush Wayland first, then service work queued during this turn.

@@ -574,6 +574,12 @@ final class DroidloomTaskBackend {
      * host gives it the whole display, else freeform with the host's bounds.
      */
     String launch(Intent intent, String owner, int user, Rect bounds) throws Exception {
+        return launch(intent, owner, user, bounds, null);
+    }
+
+    /** As above; a system caller may name its `callingPackage` (the share sheet needs one). */
+    String launch(Intent intent, String owner, int user, Rect bounds, String callingPackage)
+            throws Exception {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
         if (uid != Process.ROOT_UID && uid != Process.SHELL_UID && uid != Process.SYSTEM_UID) {
@@ -595,7 +601,8 @@ final class DroidloomTaskBackend {
         try {
             int status = mService.getActivityStartController().obtainStarter(intent, "Droidloom launch")
                     .setCallingPid(pid).setCallingUid(uid)
-                    .setCallingPackage(uid == Process.SHELL_UID ? "com.android.shell" : null)
+                    .setCallingPackage(uid == Process.SHELL_UID ? "com.android.shell"
+                            : uid == Process.SYSTEM_UID ? callingPackage : null)
                     .setActivityOptions(options.toBundle(), pid, uid).setUserId(user)
                     .setWaitResult(result).setOutActivity(initial).execute();
             if (result.timeout || (status != ActivityManager.START_SUCCESS

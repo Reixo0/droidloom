@@ -89,6 +89,25 @@ pub(super) fn launch_in_cell(
     }
     Ok(output)
 }
+/// Open Android's share sheet holding `text`; returns the chooser task's binding.
+pub(super) fn share_in_cell(
+    init: u32,
+    text: &str,
+    user: u32,
+    progress: &Reporter,
+) -> Result<String, ControlError> {
+    let request = serde_json::json!({"user":user,"text":text});
+    if serde_json::to_vec(&request)?.len() > framework_wire::MAX_REQUEST {
+        return Err(ControlError::Invalid("share text is too long".into()));
+    }
+    let output = framework_request(init, framework_wire::SHARE, progress, &request)?;
+    if !valid_launch_binding(&output) {
+        return Err(ControlError::Invalid(
+            "invalid framework share binding".into(),
+        ));
+    }
+    Ok(output)
+}
 fn valid_launch_binding(output: &str) -> bool {
     let mut fields = output.split(' ');
     for (name, low, high) in [
