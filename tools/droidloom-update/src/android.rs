@@ -491,6 +491,10 @@ const PATCHES: &[(&str, &str)] = &[
         "frameworks/base",
         "android/framework/0010-droidloom-host-turns-fullscreen-tasks.patch",
     ),
+    (
+        "frameworks/base",
+        "android/framework/0011-droidloom-host-ime-without-client-animation.patch",
+    ),
 ];
 #[derive(Serialize, Deserialize)]
 struct Original {
