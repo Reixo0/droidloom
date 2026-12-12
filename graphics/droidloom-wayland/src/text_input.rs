@@ -30,6 +30,49 @@ pub(super) struct Editor {
     input_type: u32,
 }
 
+/// The editor's text around the cursor, as the Android method sees it.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Surrounding {
+    session: u64,
+    before: String,
+    selected: String,
+    after: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SurroundingRecord {
+    surrounding: Surrounding,
+}
+
+/// text-input-v3 carries at most this much surrounding text.
+const MAX_SURROUNDING_BYTES: usize = 4000;
+
+impl Surrounding {
+    /// The text, the cursor and the anchor, in bytes; the start of `before`
+    /// gives way when it is all too long.
+    fn wayland(&self) -> Option<(String, i32, i32)> {
+        let rest = self.selected.len() + self.after.len();
+        if rest > MAX_SURROUNDING_BYTES {
+            return None;
+        }
+        let room = MAX_SURROUNDING_BYTES - rest;
+        let mut start = self.before.len().saturating_sub(room);
+        while !self.before.is_char_boundary(start) {
+            start += 1;
+        }
+        let before = &self.before[start..];
+        let anchor = before.len();
+        let cursor = anchor + self.selected.len();
+        Some((
+            format!("{before}{}{}", self.selected, self.after),
+            i32::try_from(cursor).ok()?,
+            i32::try_from(anchor).ok()?,
+        ))
+    }
+}
+
 impl Editor {
     fn needs_enable(self, previous: Option<Self>) -> bool {
         previous.is_none_or(|old| old.task != self.task || old.session != self.session)
@@ -65,6 +108,10 @@ pub(super) struct TextInput {
     editor: Option<Editor>,
     enabled: Option<Editor>,
     serial: u32,
+    /// The commit that enabled the current editor: edits the compositor
+    /// sent before it belong to an older one.
+    enabled_at: u32,
+    surrounding: Option<Surrounding>,
     edit: Edit,
     last_touch: Option<std::time::Instant>,
     panel_manager: Option<panel::DenialTextInputPanelManagerV1>,
@@ -111,6 +158,8 @@ impl TextInput {
             editor: None,
             enabled: None,
             serial: 0,
+            enabled_at: 0,
+            surrounding: None,
             edit: Edit::default(),
             last_touch: None,
             panel_manager: None,
@@ -224,8 +273,15 @@ impl TextInput {
         if self.incoming.len() > MAX_RECORD {
             return Err(io::ErrorKind::InvalidData.into());
         }
+        let mut surrounding = None;
         while let Some(end) = self.incoming.iter().position(|byte| *byte == b'\n') {
-            let editor: Editor = serde_json::from_slice(&self.incoming[..end])
+            let line = &self.incoming[..end];
+            if let Ok(record) = serde_json::from_slice::<SurroundingRecord>(line) {
+                self.incoming.drain(..=end);
+                surrounding = Some(record.surrounding);
+                continue;
+            }
+            let editor: Editor = serde_json::from_slice(line)
                 .map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
             self.incoming.drain(..=end);
             self.editor = Some(editor);
@@ -240,6 +296,10 @@ impl TextInput {
                 Err(error) => return Err(error),
             }
         }
+        // Only the newest report matters.
+        if let Some(surrounding) = surrounding {
+            self.set_surrounding(surrounding);
+        }
         Ok(())
     }
 
@@ -247,6 +307,7 @@ impl TextInput {
         self.dismissed = None;
         self.client = None;
         self.editor = None;
+        self.surrounding = None;
         self.incoming.clear();
         self.outgoing.clear();
         self.edit = Edit::default();
@@ -280,11 +341,20 @@ impl TextInput {
             }
             let (hint, purpose) = content_type(editor.input_type);
             resource.set_content_type(hint, purpose);
+            if let Some((text, cursor, anchor)) = self
+                .surrounding
+                .as_ref()
+                .filter(|surrounding| surrounding.session == editor.session)
+                .and_then(Surrounding::wayland)
+            {
+                resource.set_surrounding_text(text, cursor, anchor);
+            }
         } else {
             resource.disable();
         }
         resource.commit();
         self.serial = self.serial.wrapping_add(1);
+        self.enabled_at = self.serial;
         if droidloom_timing::traced(droidloom_timing::Diagnostic::Input) {
             eprintln!(
                 "Droidloom text-input editor={desired:?} focused_task={focused_task:?} serial={} touch_age_ms={:?}",
@@ -294,10 +364,38 @@ impl TextInput {
         }
     }
 
+    /// The Android method reported the text around the cursor: the
+    /// compositor's keyboard follows it.
+    fn set_surrounding(&mut self, surrounding: Surrounding) {
+        if self.surrounding.as_ref() == Some(&surrounding) {
+            return;
+        }
+        self.surrounding = Some(surrounding);
+        let (Some(editor), Some(resource)) = (self.enabled, self.resource.as_ref()) else {
+            return;
+        };
+        let Some((text, cursor, anchor)) = self
+            .surrounding
+            .as_ref()
+            .filter(|surrounding| surrounding.session == editor.session)
+            .and_then(Surrounding::wayland)
+        else {
+            return;
+        };
+        resource.set_surrounding_text(text, cursor, anchor);
+        resource.set_text_change_cause(zwp_text_input_v3::ChangeCause::Other);
+        resource.commit();
+        self.serial = self.serial.wrapping_add(1);
+    }
+
     fn done(&mut self, serial: u32) {
         let mut edit = std::mem::take(&mut self.edit);
         let Some(editor) = self.enabled else { return };
-        if serial != self.serial || self.editor != Some(editor) {
+        // A done older than the latest commit still carries text, as the
+        // protocol says; only one from before this editor was enabled does
+        // not.
+        let before_enable = self.enabled_at.wrapping_sub(serial) as i32 > 0;
+        if before_enable || self.editor != Some(editor) {
             return;
         }
         if edit.commit.is_none() && edit.preedit.is_none() && edit.before == 0 && edit.after == 0 {
@@ -527,6 +625,7 @@ mod tests {
         input.editor = Some(editor);
         input.enabled = Some(editor);
         input.serial = 3;
+        input.enabled_at = 3;
         input.edit.commit = Some("stale".into());
         input.done(2);
         assert!(input.outgoing.is_empty());
@@ -539,6 +638,48 @@ mod tests {
         assert!(input.outgoing.is_empty());
         input.disconnect();
         assert!(input.enabled.is_none());
+    }
+
+    #[test]
+    fn surrounding_text_keeps_its_end_and_counts_bytes() {
+        let surrounding = Surrounding {
+            session: 1,
+            before: "caffè ".into(),
+            selected: "🦊".into(),
+            after: " ok".into(),
+        };
+        assert_eq!(
+            surrounding.wayland(),
+            Some(("caffè 🦊 ok".into(), 11, 7))
+        );
+        let long = Surrounding {
+            session: 1,
+            before: "é".repeat(2500),
+            selected: String::new(),
+            after: String::new(),
+        };
+        let (text, cursor, anchor) = long.wayland().unwrap();
+        assert!(text.len() <= MAX_SURROUNDING_BYTES);
+        assert_eq!((cursor as usize, anchor as usize), (text.len(), text.len()));
+    }
+
+    #[test]
+    fn a_done_after_a_surrounding_commit_still_delivers_text() {
+        let mut input = fixture();
+        let editor = Editor {
+            session: 8,
+            show_request: 0,
+            task: 143,
+            active: true,
+            input_type: 1,
+        };
+        input.editor = Some(editor);
+        input.enabled = Some(editor);
+        input.enabled_at = 3;
+        input.serial = 5;
+        input.edit.commit = Some("a".into());
+        input.done(4);
+        assert!(!input.outgoing.is_empty());
     }
 
     #[test]

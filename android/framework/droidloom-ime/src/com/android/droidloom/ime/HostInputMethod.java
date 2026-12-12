@@ -114,6 +114,60 @@ public final class HostInputMethod extends InputMethodService {
         composing = false;
         visibility.start(editable, restarting);
         publish(visibility.isVisible());
+        publishSurrounding();
+    }
+
+    @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd,
+            int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
+                candidatesStart, candidatesEnd);
+        publishSurrounding();
+    }
+
+    /** Characters of text around the cursor the host keyboard is told. */
+    private static final int SURROUNDING_BEFORE = 400;
+    private static final int SURROUNDING_AFTER = 48;
+    private static final int SURROUNDING_SELECTED = 400;
+
+    private static boolean isPassword(int inputType) {
+        int klass = inputType & InputType.TYPE_MASK_CLASS;
+        int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        if (klass == InputType.TYPE_CLASS_TEXT) {
+            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        }
+        return klass == InputType.TYPE_CLASS_NUMBER
+                && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    /**
+     * The text around the cursor, for the host keyboard's suggestions: it
+     * follows the cursor to the word there, as Gboard does. Never for
+     * passwords.
+     */
+    private void publishSurrounding() {
+        try {
+            if (state == null || !state.optBoolean("active")) return;
+            EditorInfo editor = getCurrentInputEditorInfo();
+            InputConnection connection = getCurrentInputConnection();
+            if (editor == null || connection == null || isPassword(editor.inputType)) return;
+            CharSequence before = connection.getTextBeforeCursor(SURROUNDING_BEFORE, 0);
+            CharSequence after = connection.getTextAfterCursor(SURROUNDING_AFTER, 0);
+            CharSequence selected = connection.getSelectedText(0);
+            if (before == null || after == null) return;
+            if (selected != null && selected.length() > SURROUNDING_SELECTED) {
+                selected = selected.subSequence(0, SURROUNDING_SELECTED);
+            }
+            JSONObject surrounding = new JSONObject()
+                    .put("session", session)
+                    .put("before", before.toString())
+                    .put("selected", selected == null ? "" : selected.toString())
+                    .put("after", after.toString());
+            sendLine(new JSONObject().put("surrounding", surrounding));
+        } catch (Exception error) {
+            android.util.Log.w("DroidloomIME", "Unable to publish surrounding text", error);
+        }
     }
 
     @Override public void onFinishInput() {
@@ -141,8 +195,13 @@ public final class HostInputMethod extends InputMethodService {
     }
 
     private void sendState() {
-        if (state == null || stopped) return;
-        final byte[] bytes = (state.toString() + "\n").getBytes(StandardCharsets.UTF_8);
+        if (state == null) return;
+        sendLine(state);
+    }
+
+    private void sendLine(JSONObject line) {
+        if (stopped) return;
+        final byte[] bytes = (line.toString() + "\n").getBytes(StandardCharsets.UTF_8);
         final HostChannel target = socket;
         if (target == null) return;
         writes.execute(() -> {
