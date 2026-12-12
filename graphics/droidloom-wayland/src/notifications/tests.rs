@@ -595,6 +595,7 @@ fn media_players_are_validated() {
             label: "Like".into(),
             icon: String::new(),
         }],
+        resumable: true,
     });
     assert!(n.valid());
     n.media.as_mut().unwrap().art = "abc".into();

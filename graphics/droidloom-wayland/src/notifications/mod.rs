@@ -197,6 +197,10 @@ struct Media {
     seek: bool,
     /// The app's own buttons (`PlaybackState.CustomAction`).
     custom: Vec<CustomAction>,
+    /// The app has a media browser: SystemUI keeps a resume player for it
+    /// after the session ends.
+    #[serde(default)]
+    resumable: bool,
 }
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -785,6 +789,7 @@ async fn serve(
     let (commands, requests) = async_channel::bounded(32);
     let active = active::Service::start(&conn, commands.clone()).await;
     let alarm = alarm::Service::start(&conn).await;
+    let _resume = media::Resume::start(&conn, commands.clone()).await;
     let dnd = dnd::Watch::start(commands.clone());
     let nfc = nfc::Service::start(&conn, commands.clone()).await;
     let mut players = media::Players::new(commands);

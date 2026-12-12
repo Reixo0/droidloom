@@ -21,7 +21,10 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
 import android.graphics.drawable.Drawable;
+import android.content.pm.ResolveInfo;
 import android.media.MediaMetadata;
+import android.media.browse.MediaBrowser;
+import android.service.media.MediaBrowserService;
 import android.media.session.MediaController;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -416,7 +419,50 @@ public final class NotificationBridge extends NotificationListenerService implem
                 .put("next",(actions&PlaybackState.ACTION_SKIP_TO_NEXT)!=0)
                 .put("previous",(actions&PlaybackState.ACTION_SKIP_TO_PREVIOUS)!=0)
                 .put("seek",duration>0 && (actions&PlaybackState.ACTION_SEEK_TO)!=0)
-                .put("custom",custom);
+                .put("custom",custom)
+                // SystemUI keeps a resume player for apps with a media browser (MediaDataProcessor.isAbleToResume).
+                .put("resumable",resumable(controller.getPackageName()));
+    }
+    private final HashMap<String,Boolean> browsers=new HashMap<>();
+    /** The app's MediaBrowserService, which SystemUI's resume player plays through, or null. */
+    private ComponentName browser(String pkg) {
+        try {
+            java.util.List<ResolveInfo> found=context.getPackageManager().queryIntentServices(
+                    new Intent(MediaBrowserService.SERVICE_INTERFACE).setPackage(pkg),0);
+            if(found==null || found.isEmpty() || found.get(0).serviceInfo==null) return null;
+            return new ComponentName(pkg,found.get(0).serviceInfo.name);
+        } catch(Exception e) { return null; }
+    }
+    private boolean resumable(String pkg) {
+        synchronized(browsers) {
+            Boolean known=browsers.get(pkg);
+            if(known==null) { known=browser(pkg)!=null; browsers.put(pkg,known); }
+            return known;
+        }
+    }
+    /** The host's resume player was pressed: as ResumeMediaBrowser.restart, connect to the
+     *  app's media browser (asking for its recent media) and play its session. */
+    private void resume(String pkg) {
+        ComponentName component=browser(pkg);
+        if(component==null) return;
+        main.post(() -> {
+            Bundle hints=new Bundle(); hints.putBoolean(MediaBrowserService.BrowserRoot.EXTRA_RECENT,true);
+            final MediaBrowser[] holder=new MediaBrowser[1];
+            holder[0]=new MediaBrowser(context,component,new MediaBrowser.ConnectionCallback() {
+                @Override public void onConnected() {
+                    try {
+                        MediaController controller=new MediaController(context,holder[0].getSessionToken());
+                        controller.getTransportControls().prepare();
+                        controller.getTransportControls().play();
+                    } catch(Exception e) { Log.w(TAG,"resume "+pkg+" failed",e); }
+                    // Long enough for the app to start its own foreground playback.
+                    main.postDelayed(() -> holder[0].disconnect(),10_000);
+                }
+                @Override public void onConnectionFailed() { Log.w(TAG,"resume "+pkg+": media browser refused"); }
+                @Override public void onConnectionSuspended() { }
+            },hints);
+            holder[0].connect();
+        });
     }
     private static String first(MediaMetadata meta,String... keys) {
         if(meta==null) return "";
@@ -677,6 +723,7 @@ public final class NotificationBridge extends NotificationListenerService implem
     private void command(JSONObject message) {
         try {
             if("media".equals(message.optString("type"))) { mediaCommand(message); return; }
+            if("resume".equals(message.optString("type"))) { resume(message.getString("package")); return; }
             if("stop".equals(message.optString("type"))) { activeApps.stop(message.getString("package")); return; }
             // Denial's Do Not Disturb: Android's own sounds and vibrations follow it (the QS tile's priority mode).
             if("nfc".equals(message.optString("type"))) { setNfc(message.getBoolean("on")); return; }

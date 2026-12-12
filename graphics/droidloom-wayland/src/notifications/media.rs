@@ -25,6 +25,8 @@ pub(super) type Commands = async_channel::Sender<serde_json::Value>;
 /// What one player shows, and when its position was last reported.
 struct Track {
     app: String,
+    /// The Android package, for the desktop's resume player.
+    package: String,
     desktop_entry: String,
     /// The notification's small icon (white on clear, 48 px RGBA hex): the
     /// player shows it tinted, as Android's does.
@@ -263,6 +265,17 @@ impl Actions {
             );
         }
     }
+    /// The Android package that plays.
+    #[zbus(property)]
+    fn package(&self) -> String {
+        lock(&self.track).package.clone()
+    }
+    /// After the app's session ends, `org.droidloom.MediaResume.Resume`
+    /// with its package plays it again, as SystemUI's resume player.
+    #[zbus(property)]
+    fn resumable(&self) -> bool {
+        lock(&self.track).media.resumable
+    }
     /// The app's small icon, 48 px RGBA (white on clear), or empty.
     #[zbus(property)]
     fn icon(&self) -> Vec<u8> {
@@ -284,6 +297,43 @@ impl Actions {
                 )
             })
             .collect()
+    }
+}
+
+/// `org.droidloom.MediaResume`: plays an app's media again after its
+/// session ended (SystemUI's resume player, ResumeMediaBrowser.restart).
+pub(super) struct Resume;
+struct ResumeObject {
+    commands: Commands,
+}
+#[interface(name = "org.droidloom.MediaResume")]
+impl ResumeObject {
+    async fn resume(&self, package: &str) {
+        let valid = !package.is_empty()
+            && package.len() <= 256
+            && package
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_');
+        if valid {
+            let _ = self
+                .commands
+                .send(serde_json::json!({"type": "resume", "package": package}))
+                .await;
+        }
+    }
+}
+impl Resume {
+    pub(super) async fn start(conn: &Connection, commands: Commands) -> Self {
+        let served = async {
+            conn.object_server()
+                .at("/org/droidloom/MediaResume", ResumeObject { commands })
+                .await?;
+            conn.request_name("org.droidloom.MediaResume").await
+        };
+        if let Err(error) = served.await {
+            eprintln!("Droidloom media resume: not on the session bus ({error})");
+        }
+        Self
     }
 }
 
@@ -340,6 +390,7 @@ impl Players {
             let (art, art_url) = write_art(self.arts, &media.art);
             let track = Arc::new(Mutex::new(Track {
                 app: note.app.clone(),
+                package: note.package.clone(),
                 desktop_entry,
                 small_icon: player_icon(note, &media),
                 media,
