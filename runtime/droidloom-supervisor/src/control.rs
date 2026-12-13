@@ -162,10 +162,16 @@ pub enum ControlRequest {
         /// Android user identifier.
         user: u32,
     },
-    /// Open Android's share sheet for plain text (ACTION_SEND in a chooser).
+    /// Open Android's share sheet for plain text or a picture (ACTION_SEND in
+    /// a chooser).
     Share {
-        /// The text, at most `MAX_SHARE_TEXT_BYTES` of UTF-8.
+        /// The text, at most `MAX_SHARE_TEXT_BYTES` of UTF-8; empty with
+        /// `image`.
+        #[serde(default)]
         text: String,
+        /// A picture in one of the cell's shared folders, by its host path.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        image: Option<PathBuf>,
         /// Android user identifier.
         user: u32,
     },
@@ -546,7 +552,9 @@ impl Daemon {
                 resolution.as_deref(),
                 user,
             ),
-            ControlRequest::Share { text, user } => self.share(peer_uid, &text, user),
+            ControlRequest::Share { text, image, user } => {
+                self.share(peer_uid, &text, image.as_deref(), user)
+            }
             ControlRequest::ListApplications { user } => self.list_applications(peer_uid, user),
             ControlRequest::ApplicationIcon {
                 component,
@@ -1049,12 +1057,32 @@ impl Daemon {
         Ok(response)
     }
 
-    fn share(&self, peer_uid: u32, text: &str, user: u32) -> Result<ControlResponse, ControlError> {
-        validate_share_text(text)?;
+    fn share(
+        &self,
+        peer_uid: u32,
+        text: &str,
+        image: Option<&Path>,
+        user: u32,
+    ) -> Result<ControlResponse, ControlError> {
         validate_android_user(user)?;
         let active = self.require_active_cell(peer_uid, None)?;
+        let item = match image {
+            Some(image) => {
+                if !text.is_empty() {
+                    return Err(ControlError::Invalid(
+                        "share either text or an image".into(),
+                    ));
+                }
+                let (path, mime) = shared_image(&active.spec, peer_uid, image)?;
+                ShareItem::Image { path, mime }
+            }
+            None => {
+                validate_share_text(text)?;
+                ShareItem::Text(text)
+            }
+        };
         let init = active.ready_init(&self.progress)?;
-        let output = share_in_cell(init, text, user, &self.progress)?;
+        let output = share_in_cell(init, &item, user, &self.progress)?;
         let mut response = self.success("opened the Android share sheet");
         response.launch = Some(output);
         Ok(response)
@@ -1647,6 +1675,56 @@ fn validate_share_text(text: &str) -> Result<(), ControlError> {
         )));
     }
     Ok(())
+}
+
+/// What the share sheet opens with.
+pub(crate) enum ShareItem<'a> {
+    Text(&'a str),
+    /// Android's path of a picture in a shared folder, and its type.
+    Image {
+        path: String,
+        mime: &'static str,
+    },
+}
+
+/// Android's path and type of `image`: a picture the caller owns in one of
+/// the cell's shared folders, which `MediaProvider` sees as its own.
+fn shared_image(
+    spec: &CellSpec,
+    peer_uid: u32,
+    image: &Path,
+) -> Result<(String, &'static str), ControlError> {
+    let invalid =
+        |why: &str| ControlError::Invalid(format!("cannot share {}: {why}", image.display()));
+    let mime = match image
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        _ => return Err(invalid("not a PNG, JPEG or WebP picture")),
+    };
+    let real = fs::canonicalize(image).map_err(|_| invalid("not found"))?;
+    let meta = fs::metadata(&real).map_err(|_| invalid("not found"))?;
+    if !meta.is_file() || meta.uid() != peer_uid {
+        return Err(invalid("not a file of the caller's"));
+    }
+    for folder in spec.shared_storage() {
+        let Ok(rest) = real.strip_prefix(&folder.source) else {
+            continue;
+        };
+        let Some(rest) = rest.to_str().filter(|rest| !rest.is_empty()) else {
+            return Err(invalid("its name is not UTF-8"));
+        };
+        return Ok((
+            format!("/storage/emulated/0/{}/{rest}", folder.android_name),
+            mime,
+        ));
+    }
+    Err(invalid("not in a folder shared with Android"))
 }
 
 fn validate_android_user(user: u32) -> Result<(), ControlError> {

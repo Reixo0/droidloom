@@ -89,14 +89,20 @@ pub(super) fn launch_in_cell(
     }
     Ok(output)
 }
-/// Open Android's share sheet holding `text`; returns the chooser task's binding.
+/// Open Android's share sheet holding `item`; returns the chooser task's
+/// binding.
 pub(super) fn share_in_cell(
     init: u32,
-    text: &str,
+    item: &ShareItem<'_>,
     user: u32,
     progress: &Reporter,
 ) -> Result<String, ControlError> {
-    let request = serde_json::json!({"user":user,"text":text});
+    let request = match item {
+        ShareItem::Text(text) => serde_json::json!({"user":user,"text":text}),
+        ShareItem::Image { path, mime } => {
+            serde_json::json!({"user":user,"image":path,"mime":mime})
+        }
+    };
     if serde_json::to_vec(&request)?.len() > framework_wire::MAX_REQUEST {
         return Err(ControlError::Invalid("share text is too long".into()));
     }

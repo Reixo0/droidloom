@@ -146,10 +146,15 @@ enum Command {
         #[arg(long, default_value = DEFAULT_CELL_SPEC)]
         spec: PathBuf,
     },
-    /// Open Android's share sheet with plain text ("-" reads it from stdin).
+    /// Open Android's share sheet with plain text ("-" reads it from stdin)
+    /// or, with --image, a picture in a folder shared with Android.
     Share {
         /// The text to share.
-        text: String,
+        #[arg(required_unless_present = "image", conflicts_with = "image")]
+        text: Option<String>,
+        /// A picture in one of the folders shared with Android.
+        #[arg(long)]
+        image: Option<PathBuf>,
         /// Android user identifier.
         #[arg(long, default_value_t = 0)]
         user: u32,
@@ -327,14 +332,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 resolution,
                 user,
             },
-            Command::Share { text, user } => ControlRequest::Share {
-                text: if text == "-" {
-                    let mut text = String::new();
-                    std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)?;
-                    text
-                } else {
-                    text
+            Command::Share { text, image, user } => ControlRequest::Share {
+                text: match text.as_deref() {
+                    Some("-") => {
+                        let mut text = String::new();
+                        std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)?;
+                        text
+                    }
+                    Some(_) => text.unwrap_or_default(),
+                    None => String::new(),
                 },
+                image: image.map(|image| std::path::absolute(&image)).transpose()?,
                 user,
             },
             Command::Applications { user } => ControlRequest::ListApplications { user },

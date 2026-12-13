@@ -580,10 +580,26 @@ final class DroidloomTaskBackend {
     /** As above; a system caller may name its `callingPackage` (the share sheet needs one). */
     String launch(Intent intent, String owner, int user, Rect bounds, String callingPackage)
             throws Exception {
+        return launch(intent, owner, user, bounds, callingPackage, -1);
+    }
+
+    /**
+     * As above, started on behalf of app `asUid` (with `callingPackage`), as
+     * startActivityAsCaller does: its URI grants then go with the intent, which the system's
+     * own never do.
+     */
+    String launch(Intent intent, String owner, int user, Rect bounds, String callingPackage,
+            int asUid) throws Exception {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
         if (uid != Process.ROOT_UID && uid != Process.SHELL_UID && uid != Process.SYSTEM_UID) {
             throw new SecurityException("Droidloom launch requires root, system or shell");
+        }
+        final int realUid = uid;
+        final int realPid = pid;
+        if (asUid >= 0) {
+            uid = asUid;
+            pid = -1;
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ActivityOptions options = ActivityOptions.makeBasic();
@@ -601,7 +617,9 @@ final class DroidloomTaskBackend {
         try {
             int status = mService.getActivityStartController().obtainStarter(intent, "Droidloom launch")
                     .setCallingPid(pid).setCallingUid(uid)
-                    .setCallingPackage(uid == Process.SHELL_UID ? "com.android.shell"
+                    .setRealCallingPid(realPid).setRealCallingUid(realUid)
+                    .setCallingPackage(asUid >= 0 ? callingPackage
+                            : uid == Process.SHELL_UID ? "com.android.shell"
                             : uid == Process.SYSTEM_UID ? callingPackage : null)
                     .setActivityOptions(options.toBundle(), pid, uid).setUserId(user)
                     .setWaitResult(result).setOutActivity(initial).execute();

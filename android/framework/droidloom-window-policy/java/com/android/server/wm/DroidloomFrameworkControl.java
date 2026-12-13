@@ -197,15 +197,35 @@ public final class DroidloomFrameworkControl {
                     request.getBoolean("confirmed"));
             case 12: return DroidloomCredential.chosen(request.getLong("id"));
             case 13: {
-                // The host's copy chip: its text in Android's own share sheet.
-                String text = request.getString("text");
-                if (text.isEmpty() || text.length() > 16384) throw new IllegalArgumentException("Invalid share text");
-                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, text);
+                // The host's copy chip and screenshot shelf: text, or a picture in a shared
+                // folder, in Android's own share sheet.
+                Intent send;
+                if (request.has("image")) {
+                    send = shareImage(service.mContext, request.getString("image"),
+                            request.getString("mime"));
+                } else {
+                    String text = request.getString("text");
+                    if (text.isEmpty() || text.length() > 16384) throw new IllegalArgumentException("Invalid share text");
+                    send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, text);
+                }
                 service.mContext.getSystemService(PowerManager.class).wakeUp(
                         SystemClock.uptimeMillis(), 1, "droidloom:share");
                 service.mWindowManager.dismissKeyguard(null, null);
                 Intent chooser = Intent.createChooser(send, null);
+                if (request.has("image")) {
+                    // Started on behalf of MediaProvider, which owns the picture: the system's
+                    // own grants are refused ("use startActivityAsCaller() instead"), so the
+                    // share sheet could not show it nor hand it on.
+                    android.content.pm.ProviderInfo media = service.mContext.getPackageManager()
+                            .resolveContentProvider(android.provider.MediaStore.AUTHORITY, 0);
+                    if (media == null) throw new IllegalStateException("No MediaProvider");
+                    chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    chooser.collectExtraIntentKeys(true);
+                    service.mAmInternal.addCreatorToken(chooser, media.packageName);
+                    return backend.launch(chooser, "android", 0, null, media.packageName,
+                            media.applicationInfo.uid);
+                }
                 // As startActivity does for an app: without a creator token on the nested
                 // ACTION_SEND, intent-redirect hardening refuses the chooser's start of the
                 // picked app (INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN).
@@ -216,5 +236,31 @@ public final class DroidloomFrameworkControl {
             }
             default: throw new IllegalArgumentException("Unknown framework operation");
         }
+    }
+
+    /**
+     * ACTION_SEND for a picture in a shared folder: MediaProvider scans it (the host wrote it
+     * below its FUSE layer) and names its content URI, which the picked app may read.
+     */
+    private static Intent shareImage(Context context, String path, String mime) {
+        if (!path.startsWith("/storage/emulated/0/") || path.length() > 4096 || path.indexOf('\0') >= 0
+                || path.contains("/../") || path.endsWith("/..") || path.contains("/./"))
+            throw new IllegalArgumentException("Invalid shared-storage path");
+        if (!mime.equals("image/png") && !mime.equals("image/jpeg") && !mime.equals("image/webp"))
+            throw new IllegalArgumentException("Invalid share type");
+        android.os.Bundle scanned = context.getContentResolver().call(
+                android.provider.MediaStore.AUTHORITY, "scan_file", path, null);
+        android.net.Uri uri = scanned == null ? null
+                : scanned.getParcelable(Intent.EXTRA_STREAM, android.net.Uri.class);
+        if (uri == null) throw new IllegalStateException("MediaProvider did not index the picture");
+        // As SystemUI's ActionIntentCreator.createShare, read-only: the URI as data and in
+        // ClipData too, so the grant reaches the share sheet, which then shows the picture.
+        Intent send = new Intent(Intent.ACTION_SEND).setDataAndType(uri, mime)
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(new android.content.ClipData(new android.content.ClipDescription(
+                "content", new String[] {android.content.ClipDescription.MIMETYPE_TEXT_PLAIN}),
+                new android.content.ClipData.Item(uri)));
+        return send;
     }
 }
