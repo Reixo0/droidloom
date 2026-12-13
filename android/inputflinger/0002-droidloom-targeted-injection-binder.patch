@@ -1,5 +1,5 @@
 diff --git a/services/inputflinger/InputManager.cpp b/services/inputflinger/InputManager.cpp
-index 469a616..57f28dc 100644
+index 469a616..66a8481 100644
 --- a/services/inputflinger/InputManager.cpp
 +++ b/services/inputflinger/InputManager.cpp
 @@ -18,7 +18,11 @@
@@ -152,10 +152,10 @@ index b1133fd..02c0cb7 100644
      binder::Status createInputChannel(const std::string& name,
                                        android::os::InputChannelCore* outChannel) override;
 diff --git a/services/inputflinger/reader/EventHub.cpp b/services/inputflinger/reader/EventHub.cpp
-index 2ac37b6..cb56f03 100644
+index ca79fc5..6c0f962 100644
 --- a/services/inputflinger/reader/EventHub.cpp
 +++ b/services/inputflinger/reader/EventHub.cpp
-@@ -2967,6 +2967,25 @@ void EventHub::createVirtualKeyboardLocked() {
+@@ -2967,6 +2967,58 @@ void EventHub::createVirtualKeyboardLocked() {
              InputDeviceClass::DPAD | InputDeviceClass::VIRTUAL;
      device->loadKeyMapLocked();
      addDeviceLocked(std::move(device));
@@ -178,6 +178,39 @@ index 2ac37b6..cb56f03 100644
 +            InputDeviceClass::DPAD | InputDeviceClass::VIRTUAL;
 +    hostKeyboard->loadKeyMapLocked();
 +    addDeviceLocked(std::move(hostKeyboard));
++
++    // Advertise the host touchscreen as a built-in (non-virtual, positive ID)
++    // direct multi-touch device so apps that inspect MotionEvent.getDeviceId()
++    // or InputDevice.getDevice() (e.g. WhatsApp registration) see a real
++    // touchscreen rather than VIRTUAL_KEYBOARD_ID (-1).
++    InputDeviceIdentifier hostTouchIdentifier;
++    hostTouchIdentifier.name = "Droidloom Host Touchscreen";
++    hostTouchIdentifier.location = "droidloom/host-touchscreen";
++    hostTouchIdentifier.uniqueId = "<droidloom-host-touchscreen>";
++    assignDescriptorLocked(hostTouchIdentifier);
++
++    auto hostTouch = std::make_unique<Device>(
++            -1, mNextDeviceId++, "<droidloom-host-touchscreen>", hostTouchIdentifier,
++            /*associatedDevice=*/nullptr);
++    hostTouch->classes = InputDeviceClass::TOUCH | InputDeviceClass::TOUCH_MT;
++    hostTouch->propBitmask.set(INPUT_PROP_DIRECT, true);
++    auto addAbsAxis = [&hostTouch](int axis, int32_t minValue, int32_t maxValue) {
++        hostTouch->absBitmask.set(axis, true);
++        auto& [axisInfo, value] = hostTouch->absState[axis];
++        axisInfo.minValue = minValue;
++        axisInfo.maxValue = maxValue;
++        axisInfo.flat = 0;
++        axisInfo.fuzz = 0;
++        axisInfo.resolution = 0;
++        value = 0;
++    };
++    addAbsAxis(ABS_MT_SLOT, 0, 9);
++    addAbsAxis(ABS_MT_TRACKING_ID, 0, 65535);
++    addAbsAxis(ABS_MT_POSITION_X, 0, 4095);
++    addAbsAxis(ABS_MT_POSITION_Y, 0, 4095);
++    addAbsAxis(ABS_MT_PRESSURE, 0, 255);
++    addAbsAxis(ABS_MT_TOUCH_MAJOR, 0, 255);
++    addDeviceLocked(std::move(hostTouch));
  }
  
  void EventHub::addDeviceLocked(std::unique_ptr<Device> device) {

@@ -154,7 +154,9 @@ bool DroidloomInput::inject(uintptr_t context, const DroidloomInputEvent* event,
             coords[i].setAxisValue(AMOTION_EVENT_AXIS_PRESSURE, event->pointers[i].pressure);
             coords[i].setAxisValue(AMOTION_EVENT_AXIS_SIZE, 1.0f);
         }
-        motion.initialize(ids.nextId(), 0, AINPUT_SOURCE_TOUCHSCREEN, ui::LogicalDisplayId{event->display},
+        // Device ID 2 is the built-in "Droidloom Host Touchscreen" registered
+        // right after "Droidloom Host Keyboard" (ID 1) in EventHub.
+        motion.initialize(ids.nextId(), 2, AINPUT_SOURCE_TOUCHSCREEN, ui::LogicalDisplayId{event->display},
                 {}, event->action, 0, ftl::Flags<MotionFlag>(event->flags), 0, 0, 0, MotionClassification::NONE,
                 ui::Transform{}, 1.0f, 1.0f, AMOTION_EVENT_INVALID_CURSOR_POSITION,
                 AMOTION_EVENT_INVALID_CURSOR_POSITION, ui::Transform{}, event->downTime,
