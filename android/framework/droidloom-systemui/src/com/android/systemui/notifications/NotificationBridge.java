@@ -313,7 +313,10 @@ public final class NotificationBridge extends NotificationListenerService implem
     }
     private JSONObject encode(Entry entry, boolean alert) throws Exception {
         StatusBarNotification sbn=entry.sbn; Notification n=sbn.getNotification(); Bundle extras=n.extras;
-        String title=text(extras.getCharSequence(Notification.EXTRA_TITLE),2048);
+        CharSequence convTitle=extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE);
+        boolean hasMessages=extras.getParcelableArray(Notification.EXTRA_MESSAGES)!=null;
+        String title=text(hasMessages && convTitle!=null && convTitle.length()>0
+                ? convTitle : extras.getCharSequence(Notification.EXTRA_TITLE),2048);
         CharSequence big=extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
         String body=text(big!=null?big:extras.getCharSequence(Notification.EXTRA_TEXT),8192);
         if(body.isEmpty()) {
@@ -376,6 +379,8 @@ public final class NotificationBridge extends NotificationListenerService implem
                 .put("channel",channel==null?"":text(channel.getName(),256))
                 .put("configurable",configurable(channel,info))
                 .put("messages",messages(extras))
+                .put("group_conversation",extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION))
+                .put("sender_icons",senderIcons(extras))
                 .put("media",player==null?JSONObject.NULL:player);
     }
     /**
@@ -647,6 +652,25 @@ public final class NotificationBridge extends NotificationListenerService implem
     private String smallIcon(Notification n,int size) {
         if(n.getSmallIcon()==null) return "";
         try { return pixels(n.getSmallIcon().loadDrawable(context),size); } catch(Exception e) { return ""; }
+    }
+    private static final int SENDER_ICON=120;
+    private JSONObject senderIcons(Bundle extras) throws org.json.JSONException {
+        JSONObject result=new JSONObject();
+        android.os.Parcelable[] raw=extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if(raw==null) return result;
+        java.util.List<Notification.MessagingStyle.Message> all=Notification.MessagingStyle.Message.getMessagesFromBundleArray(raw);
+        for(int i=Math.max(0,all.size()-5);i<all.size();i++) {
+            Notification.MessagingStyle.Message message=all.get(i);
+            android.app.Person person=message.getSenderPerson();
+            if(person==null || person.getIcon()==null) continue;
+            String name=text(person.getName(),256);
+            if(name.isEmpty() || result.has(name)) continue;
+            try {
+                Drawable d=person.getIcon().loadDrawable(context);
+                if(d!=null) result.put(name,pixels(d,SENDER_ICON));
+            } catch(Exception ignored) { }
+        }
+        return result;
     }
     private static JSONArray messages(Bundle extras) throws org.json.JSONException {
         JSONArray messages=new JSONArray();

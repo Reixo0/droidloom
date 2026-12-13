@@ -112,6 +112,8 @@ fn note(version: &str) -> Note {
         count_down: false,
         call: String::new(),
         messages: vec![],
+        group_conversation: false,
+        sender_icons: HashMap::new(),
         media: None,
     }
 }

@@ -164,6 +164,12 @@ struct Note {
     call: String,
     /// The last MessagingStyle messages, oldest first.
     messages: Vec<ChatMessage>,
+    /// Notification.EXTRA_IS_GROUP_CONVERSATION.
+    #[serde(default)]
+    group_conversation: bool,
+    /// MessagingStyle sender avatars (sender name -> 120 px RGBA hex).
+    #[serde(default)]
+    sender_icons: HashMap<String, String>,
     /// A media notification's session: the host shows a player instead.
     #[serde(default)]
     media: Option<Media>,
@@ -314,6 +320,13 @@ impl Note {
                     && m.text.len() <= 4096
                     && !m.sender.contains('\0')
                     && !m.text.contains('\0')
+            })
+            && self.sender_icons.len() <= 5
+            && self.sender_icons.iter().all(|(sender, icon)| {
+                !sender.is_empty()
+                    && sender.len() <= 1024
+                    && !sender.contains('\0')
+                    && (rgba_hex(icon, 120) || rgba_hex(icon, 96))
             })
             && self.media.as_ref().is_none_or(Media::valid)
             && self.actions.len() <= 17
@@ -626,6 +639,27 @@ fn notify_hints(n: &Note, quiet: bool) -> (&'static str, HashMap<&'static str, V
             .map(|m| (m.sender.as_str(), m.text.as_str()))
             .collect();
         hints.insert("x-denial-messages", Value::from(messages));
+    }
+    if n.group_conversation {
+        hints.insert("x-denial-group-conversation", Value::from(true));
+    }
+    if !n.sender_icons.is_empty() {
+        let mut sender_icons: HashMap<&str, (i32, i32, i32, bool, i32, i32, Vec<u8>)> =
+            HashMap::new();
+        for (sender, hex_pixels) in &n.sender_icons {
+            if let Ok(pixels) = hex::decode(hex_pixels)
+                && !pixels.is_empty()
+            {
+                let side = (pixels.len() / 4).isqrt() as i32;
+                sender_icons.insert(
+                    sender.as_str(),
+                    (side, side, side * 4, true, 8i32, 4i32, pixels),
+                );
+            }
+        }
+        if !sender_icons.is_empty() {
+            hints.insert("x-denial-sender-icons", Value::from(sender_icons));
+        }
     }
     let icon = if desktop_entry.is_some() {
         ""
