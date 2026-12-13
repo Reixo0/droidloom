@@ -18,6 +18,7 @@ public class SystemUIService extends Service {
     private com.android.systemui.notifications.NotificationBridge notifications;
     private com.android.systemui.clipboard.ClipboardBridge clipboard;
     private com.android.systemui.audio.AudioRoles audioRoles;
+    private com.android.systemui.theme.ThemeBridge themeBridge;
     @Override public void onCreate() {
         super.onCreate();
         if (UserHandle.myUserId() != 0) return;
@@ -34,6 +35,8 @@ public class SystemUIService extends Service {
         notifications.start();
         audioRoles = new com.android.systemui.audio.AudioRoles(this);
         audioRoles.start();
+        themeBridge = new com.android.systemui.theme.ThemeBridge(this);
+        themeBridge.start();
         Log.i("DroidloomSystemUI", "DROIDLOOM_SYSTEMUI_ABI=1; status bar registered; no windows");
     }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -43,6 +46,7 @@ public class SystemUIService extends Service {
         if (clipboard != null) clipboard.close();
         if (notifications != null) notifications.close();
         if (audioRoles != null) audioRoles.close();
+        if (themeBridge != null) themeBridge.close();
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -53,5 +57,6 @@ public class SystemUIService extends Service {
         if (clipboard != null) clipboard.dump(out);
         if (notifications != null) notifications.dump(out);
         if (audioRoles != null) audioRoles.dump(out);
+        if (themeBridge != null) themeBridge.dump(out);
     }
 }

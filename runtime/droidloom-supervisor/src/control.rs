@@ -221,6 +221,12 @@ pub enum ControlRequest {
         /// Dark when true, light otherwise.
         night: bool,
     },
+    /// Push the host's Monet SPEC_2026 palette JSON into Android's secure
+    /// settings so Droidloom SystemUI applies it as a FabricatedOverlay.
+    SetMonetPalette {
+        /// Flat JSON object mapping `system_*` color names to ARGB integers.
+        palette: String,
+    },
     /// Read the OpenGL driver games start with.
     GamesDriver,
     /// Keep an OpenGL driver for games; each takes it when it next starts.
@@ -564,6 +570,9 @@ impl Daemon {
             ControlRequest::Display => self.display(peer_uid),
             ControlRequest::SetDpi { spec, dpi } => self.set_dpi(peer_uid, &spec, dpi),
             ControlRequest::SetNightMode { night } => self.set_night_mode(peer_uid, night),
+            ControlRequest::SetMonetPalette { palette } => {
+                self.set_monet_palette(peer_uid, &palette)
+            }
             ControlRequest::GamesDriver => self.games_driver(peer_uid),
             ControlRequest::SetGamesDriver { driver } => self.set_games_driver(peer_uid, driver),
             ControlRequest::Stats => self.stats(peer_uid),
@@ -1166,6 +1175,16 @@ impl Daemon {
         } else {
             "Android night mode is off"
         }))
+    }
+
+    fn set_monet_palette(
+        &self,
+        peer_uid: u32,
+        palette: &str,
+    ) -> Result<ControlResponse, ControlError> {
+        let active = self.require_active_cell(peer_uid, None)?;
+        ui_mode::set_monet_palette(active.ready_init(&self.progress)?, palette)?;
+        Ok(self.success("Android Monet palette updated"))
     }
 
     fn games_driver(&self, peer_uid: u32) -> Result<ControlResponse, ControlError> {

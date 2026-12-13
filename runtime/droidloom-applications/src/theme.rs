@@ -18,9 +18,26 @@ const PATH: &str = "/org/freedesktop/portal/desktop";
 const SETTINGS: &str = "org.freedesktop.portal.Settings";
 const NAMESPACE: &str = "org.freedesktop.appearance";
 const KEY: &str = "color-scheme";
+const ACCENT_KEY: &str = "accent-color";
 /// Wait before trying again while the session bus, the portal or Android is
 /// not there.
 const RETRY: Duration = Duration::from_secs(2);
+
+fn monet_palette_path() -> Option<PathBuf> {
+    if let Ok(xdg) = std::env::var("XDG_STATE_HOME") {
+        if !xdg.is_empty() {
+            return Some(PathBuf::from(xdg).join("denial/monet-palette-v1.json"));
+        }
+    }
+    std::env::var_os("HOME")
+        .map(|home| PathBuf::from(home).join(".local/state/denial/monet-palette-v1.json"))
+}
+
+fn read_monet_palette() -> Option<String> {
+    let text = std::fs::read_to_string(monet_palette_path()?).ok()?;
+    let trimmed = text.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
 
 /// Follows the theme on its own thread for the life of the process.
 pub fn follow(socket: PathBuf) {
@@ -53,6 +70,8 @@ async fn watch(socket: &Path) -> zbus::Result<()> {
     let portal = Proxy::new(&bus, PORTAL, PATH, SETTINGS).await?;
     let scheme: OwnedValue = portal.call("ReadOne", &(NAMESPACE, KEY)).await?;
     let mut pending = Some(is_dark(&scheme));
+    let mut pending_palette = read_monet_palette();
+    let mut last_palette: Option<String> = None;
     let mut reported = false;
     loop {
         if let Some(night) = pending {
@@ -73,8 +92,34 @@ async fn watch(socket: &Path) -> zbus::Result<()> {
                 _ => {}
             }
         }
+        if let Some(palette) = pending_palette.as_ref() {
+            if last_palette.as_deref() == Some(palette.as_str()) {
+                pending_palette = None;
+            } else {
+                match request(
+                    socket,
+                    &ControlRequest::SetMonetPalette {
+                        palette: palette.clone(),
+                    },
+                ) {
+                    Ok(response) if response.ok => {
+                        last_palette = pending_palette.take();
+                        reported = false;
+                    }
+                    Ok(response) if !reported => {
+                        eprintln!("droidloom-applications: monet deferred: {}", response.message);
+                        reported = true;
+                    }
+                    Err(error) if !reported => {
+                        eprintln!("droidloom-applications: monet deferred: {error}");
+                        reported = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
         let next = async { Some(changes.next().await) };
-        let message = if pending.is_some() {
+        let message = if pending.is_some() || pending_palette.is_some() {
             future::or(next, async {
                 Timer::after(RETRY).await;
                 None
@@ -83,11 +128,31 @@ async fn watch(socket: &Path) -> zbus::Result<()> {
         } else {
             next.await
         };
-        let Some(message) = message else { continue };
+        let Some(message) = message else {
+            if pending_palette.is_none() {
+                if let Some(fresh) = read_monet_palette() {
+                    if last_palette.as_deref() != Some(fresh.as_str()) {
+                        pending_palette = Some(fresh);
+                    }
+                }
+            }
+            continue;
+        };
         let message = message.ok_or_else(|| zbus::Error::Failure("session bus closed".into()))??;
         let (namespace, key, value): (String, String, OwnedValue) = message.body().deserialize()?;
         if namespace == NAMESPACE && key == KEY {
             pending = Some(is_dark(&value));
+            if let Some(fresh) = read_monet_palette() {
+                if last_palette.as_deref() != Some(fresh.as_str()) {
+                    pending_palette = Some(fresh);
+                }
+            }
+        } else if namespace == NAMESPACE && key == ACCENT_KEY {
+            if let Some(fresh) = read_monet_palette() {
+                if last_palette.as_deref() != Some(fresh.as_str()) {
+                    pending_palette = Some(fresh);
+                }
+            }
         }
     }
 }

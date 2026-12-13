@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Denial's NFC tile: NfcAdapter.enable/disable (as AOSP SystemUI's NfcTile). -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Apply host Monet palette as a fabricated overlay on android framework resources. -->
+    <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES" />
     <application android:label="Droidloom SystemUI" android:persistent="true"
         android:allowBackup="false" android:allowClearUserData="false"
         android:hardwareAccelerated="false" android:directBootAware="true"

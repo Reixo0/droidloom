@@ -19,6 +19,28 @@ pub(super) fn set_night(pid: u32, night: bool) -> Result<(), ControlError> {
     check_result(&output, value)
 }
 
+const MAX_MONET_PALETTE_BYTES: usize = 16_384;
+
+pub(super) fn set_monet_palette(pid: u32, palette: &str) -> Result<(), ControlError> {
+    if palette.is_empty()
+        || palette.len() > MAX_MONET_PALETTE_BYTES
+        || !palette.starts_with('{')
+        || !palette.ends_with('}')
+    {
+        return Err(ControlError::Invalid("invalid Monet palette payload".into()));
+    }
+    let mut command = droidloom_cpu_placement::command("/usr/bin/timeout");
+    command
+        .args(["--kill-after=1s", "10s", "/usr/bin/nsenter", "--target"])
+        .arg(pid.to_string())
+        .args([
+            "--mount", "--uts", "--ipc", "--net", "--pid", "--cgroup", "--root", "--wd", "--env",
+            "--", "/system/bin/settings", "put", "secure", "droidloom_monet_palette", palette,
+        ]);
+    let _ = diagnostics::capture_with_stdin(&mut command, Stdio::null())?;
+    Ok(())
+}
+
 fn check_result(output: &str, value: &str) -> Result<(), ControlError> {
     if output.lines().any(|line| line.trim() == format!("Night mode: {value}")) {
         Ok(())
