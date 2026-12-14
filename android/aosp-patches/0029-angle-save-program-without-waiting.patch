@@ -86,7 +86,7 @@ index b827191..1c13ba4 100644
 -    // pipelines do.  However, currently ANGLE doesn't sync program pipelines to cache.  ANGLE could
 -    // potentially use VK_EXT_graphics_pipeline_library to create separate pipelines for
 -    // pre-rasterization and fragment subsets, but currently those subsets are bundled together.
-+    // Droidloom: do not wait for the warm up tasks and do not save mPipelineCache.  Saving runs
++    // LarksDroid: do not wait for the warm up tasks and do not save mPipelineCache.  Saving runs
 +    // under the share group's lock, so waiting for the warm up compile here stalled every other
 +    // context, such as a game's render thread while its loader thread saved programs.  The
 +    // Vulkan driver keeps compiled shaders in its own disk cache, so the binary does not need

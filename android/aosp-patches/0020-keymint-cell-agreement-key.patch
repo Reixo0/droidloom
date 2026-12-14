@@ -1,13 +1,13 @@
-From: Droidloom development build
+From: LarksDroid development build
 Subject: [PATCH] keymint: a per-start agreement key in a cell
 
 The non-secure KeyMint derives the HMAC key it shares with Keystore and the
-other participants from an all-zero key agreement key. In a Droidloom cell
+other participants from an all-zero key agreement key. In a LarksDroid cell
 Android's system UID is the host user, so anyone who can ask the participants
 for their public nonces could derive the shared key and sign their own auth
 tokens.
 
-When DROIDLOOM_CELL is set, KeyMint reads the agreement key the supervisor
+When LARKSDROID_CELL is set, KeyMint reads the agreement key the supervisor
 writes for each cell start, readable only by KeyMint's user and root.
 Outside a marked cell the upstream constant stays.
 
@@ -25,8 +25,8 @@ index 45eab05..dd67acb 100644
  use kmr_crypto_boring::{hmac::BoringHmac, rng::BoringRng};
  use kmr_ta::device::RetrieveKeyMaterial;
  
-+/// Written by Droidloom's supervisor at each cell start, readable only by KeyMint and root.
-+const DROIDLOOM_AGREEMENT_KEY: &str = "/dev/droidloom-agreement-key";
++/// Written by LarksDroid's supervisor at each cell start, readable only by KeyMint and root.
++const LARKSDROID_AGREEMENT_KEY: &str = "/dev/larksdroid-agreement-key";
 +
  /// Root key retrieval using hard-coded fake keys.
  ///
@@ -35,13 +35,13 @@ index 45eab05..dd67acb 100644
          Ok(crypto::hmac::Key::new([0; 16].to_vec()).into())
      }
      fn kak(&self) -> Result<crypto::OpaqueOr<crypto::aes::Key>, Error> {
-+        // In a Droidloom cell the system UID is the host user, so the key the shared HMAC key
++        // In a LarksDroid cell the system UID is the host user, so the key the shared HMAC key
 +        // derives from must not be a known constant: a fresh one comes with each start.
-+        if std::env::var_os("DROIDLOOM_CELL").is_some() {
-+            let key: [u8; 32] = std::fs::read(DROIDLOOM_AGREEMENT_KEY)
++        if std::env::var_os("LARKSDROID_CELL").is_some() {
++            let key: [u8; 32] = std::fs::read(LARKSDROID_AGREEMENT_KEY)
 +                .ok()
 +                .and_then(|bytes| bytes.try_into().ok())
-+                .ok_or_else(|| km_err!(HardwareNotYetAvailable, "no Droidloom agreement key"))?;
++                .ok_or_else(|| km_err!(HardwareNotYetAvailable, "no LarksDroid agreement key"))?;
 +            return Ok(crypto::aes::Key::Aes256(key).into());
 +        }
          // Matches `kFakeKeyAgreementKey` in

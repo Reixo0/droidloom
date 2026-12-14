@@ -1,0 +1,326 @@
+diff --git a/services/surfaceflinger/Android.bp b/services/surfaceflinger/Android.bp
+--- a/services/surfaceflinger/Android.bp
++++ b/services/surfaceflinger/Android.bp
+@@ -33,6 +33,7 @@ cc_aconfig_library {
+ 
+ cc_defaults {
+     name: "surfaceflinger_defaults",
++    static_libs: ["liblarksdroid_frame_timing"],
+     defaults: [
+         "no_bti",
+     ],
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+@@ -109,6 +109,8 @@ struct CompositionRefreshArgs {
+     // A null display leaves normal and screen-capture outputs unchanged.
+     std::optional<PhysicalDisplayId> larksdroidHeadlessDisplay;
+     sp<Fence> larksdroidHeadlessFence;
++    // Diagnostic sample identity only; never affects presentation/release policy.
++    uint64_t larksdroidTimingFrame = 0;
+ };
+ 
+ } // namespace android::compositionengine
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
+@@ -202,6 +202,7 @@ private:
+ 
+     // Null disables the headless path; Fence::NO_FENCE is a valid empty frame.
+     sp<Fence> mLarksDroidHeadlessFence;
++    uint64_t mLarksDroidTimingFrame = 0;
+ 
+     bool mPredictCompositionStrategy = false;
+     bool mOffloadPresent = false;
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -26,6 +26,7 @@
+ #include <compositionengine/RenderSurface.h>
+ #include <compositionengine/impl/HwcAsyncWorker.h>
+ #include <compositionengine/impl/Output.h>
++#include "LarksDroidTiming.h"
+ #include <compositionengine/impl/OutputCompositionState.h>
+ #include <compositionengine/impl/OutputLayer.h>
+ #include <compositionengine/impl/OutputLayerCompositionState.h>
+@@ -455,6 +456,10 @@ ftl::Future<std::monostate> Output::present(
+         *physicalId == *refreshArgs.larksdroidHeadlessDisplay) {
+         mLarksDroidHeadlessFence = refreshArgs.larksdroidHeadlessFence;
+     }
++    mLarksDroidTimingFrame = refreshArgs.larksdroidTimingFrame;
++    LarksDroidTimingSpan bootstrapTiming(LarksDroidTimingStage::BootstrapPresent,
++                                       mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0,
++                                       0, getOutputLayerCount());
+     std::optional<panopticon::ExclusiveToken> exclusive;
+     if (auto displayId = getDisplayId(); displayId) {
+         exclusive.emplace(panopticon::exclusive(std::to_string(displayId->value)));
+@@ -485,13 +490,20 @@ ftl::Future<std::monostate> Output::present(
+                        stringifyExpectedPresentTime().c_str());
+     }
+     ALOGV(__FUNCTION__);
++    const uint64_t timingFrame = mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0;
++    LarksDroidTimingSpan stateTiming(LarksDroidTimingStage::BootstrapState,
++                                   timingFrame, 0, getOutputLayerCount());
+     updateColorProfile(refreshArgs);
+     updateCompositionState(refreshArgs);
+     planComposition();
+     writeCompositionState(refreshArgs);
+     setColorTransform(refreshArgs);
++    stateTiming.stop();
++    LarksDroidTimingSpan beginTiming(LarksDroidTimingStage::BootstrapBegin, timingFrame);
+     beginFrame();
++    beginTiming.stop();
+ 
++    LarksDroidTimingSpan prepareTiming(LarksDroidTimingStage::BootstrapPrepare, timingFrame);
+     if (isPowerHintSessionEnabled()) {
+         // always reset the flag before the composition prediction
+         setHintSessionRequiresRenderEngine(false);
+@@ -503,9 +515,12 @@ ftl::Future<std::monostate> Output::present(
+     } else {
+         prepareFrame();
+     }
++    prepareTiming.stop();
+ 
+     devOptRepaintFlash(refreshArgs);
++    LarksDroidTimingSpan finishTiming(LarksDroidTimingStage::BootstrapFinish, timingFrame);
+     finishFrame(std::move(result));
++    finishTiming.stop();
+     ftl::Future<std::monostate> future;
+     const bool flushEvenWhenDisabled = !refreshArgs.bufferIdsToUncache.empty();
+     if (mOffloadPresent) {
+@@ -520,6 +535,7 @@ ftl::Future<std::monostate> Output::present(
+         presentFrameAndReleaseLayers(flushEvenWhenDisabled);
+         future = ftl::yield<std::monostate>({});
+     }
++    LarksDroidTimingSpan cacheTiming(LarksDroidTimingStage::BootstrapCache, timingFrame);
+     renderCachedSets(refreshArgs);
+     return future;
+ }
+@@ -1351,6 +1367,8 @@ void Output::finishFrame(GpuCompositionResult&& result) {
+                 std::make_unique<FenceTime>(sp<Fence>::make(dup(optReadyFence->get()))));
+     }
+     // swap buffers (presentation)
++    LarksDroidTimingSpan queueTiming(LarksDroidTimingStage::BootstrapQueue,
++                                   mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0);
+     mRenderSurface->queueBuffer(std::move(*optReadyFence), getHdrSdrRatio(buffer));
+ }
+ 
+@@ -1382,8 +1400,11 @@ bool Output::dequeueRenderBuffer(base::unique_fd* bufferFence,
+     // flipClientTarget request for this frame on this output, we still need to
+     // dequeue a buffer.
+     if (outputState.usesClientComposition || outputState.flipClientTarget) {
++        LarksDroidTimingSpan dequeueTiming(LarksDroidTimingStage::BootstrapDequeue,
++                                         mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0);
+         *tex = mRenderSurface->dequeueBuffer(bufferFence);
+         if (*tex == nullptr) {
++            dequeueTiming.outcome(false);
+             ALOGW("Dequeuing buffer for display [%s] failed, bailing out of "
+                   "client composition for this frame",
+                   mName.c_str());
+@@ -1419,6 +1440,9 @@ std::optional<base::unique_fd> Output::composeSurfaces(
+ 
+     ALOGV("hasClientComposition");
+ 
++    LarksDroidTimingSpan requestsTiming(LarksDroidTimingStage::BootstrapRequests,
++                                      mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0,
++                                      0, getOutputLayerCount());
+     renderengine::DisplaySettings clientCompositionDisplay =
+             generateClientCompositionDisplaySettings(tex);
+ 
+@@ -1431,6 +1455,7 @@ std::optional<base::unique_fd> Output::composeSurfaces(
+                                               clientCompositionDisplay.outputDataspace,
+                                               clientCompositionLayersFE);
+     appendRegionFlashRequests(debugRegion, clientCompositionLayers);
++    requestsTiming.stop();
+ 
+     if (mLarksDroidHeadlessFence) {
+         // The bootstrap target is discarded by the host. Preserve all normal
+@@ -1772,10 +1797,17 @@ void Output::presentFrameAndReleaseLayers(bool flushEvenWhenDisabled) {
+     auto& outputState = editState();
+     outputState.dirtyRegion.clear();
+ 
++    const uint64_t timingFrame = mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0;
++    LarksDroidTimingSpan hwcTiming(LarksDroidTimingStage::BootstrapHwcPresent, timingFrame);
+     auto frame = presentFrame();
++    hwcTiming.stop();
+ 
++    LarksDroidTimingSpan completeTiming(LarksDroidTimingStage::BootstrapComplete, timingFrame);
+     mRenderSurface->onPresentDisplayCompleted();
++    completeTiming.stop();
+ 
++    LarksDroidTimingSpan releaseTiming(LarksDroidTimingStage::BootstrapRelease,
++                                     timingFrame, 0, getOutputLayerCount());
+     const bool force_slower_follower_gpu_composition =
+             FlagManager::getInstance().force_slower_follower_gpu_composition_combined();
+     for (auto* layer : getOutputLayersOrderedByZ()) {
+diff --git a/services/surfaceflinger/LarksDroidTiming.h b/services/surfaceflinger/LarksDroidTiming.h
+new file mode 100644
+--- /dev/null
++++ b/services/surfaceflinger/LarksDroidTiming.h
+@@ -0,0 +1,47 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#pragma once
++#include <cstdint>
++
++namespace android {
++struct LarksDroidTimingStamp { uint64_t wall_ns, cpu_ns; };
++extern "C" LarksDroidTimingStamp larksdroid_timing_start(uint64_t frame);
++extern "C" void larksdroid_timing_finish(uint32_t stage, uint64_t object, uint64_t frame,
++                                       uint64_t layers, uint64_t outcome, LarksDroidTimingStamp start);
++extern "C" bool larksdroid_traced(uint32_t diagnostic);
++// The `audit` diagnostic (persist.vendor.larksdroid.trace), read once: a change
++// takes a SurfaceFlinger restart.
++inline bool larksdroidAudit() {
++    static const bool audit = larksdroid_traced(2);
++    return audit;
++}
++// Numeric IDs are paired with runtime/larksdroid-timing/src/lib.rs.
++enum class LarksDroidTimingStage : uint32_t {
++    Composite, TaskScan, SnapshotCopy, DirectPrepare, DirectPublish,
++    FallbackRender, BootstrapPresent, BootstrapRequests,
++    BootstrapState, BootstrapBegin, BootstrapPrepare, BootstrapFinish,
++    BootstrapDequeue, BootstrapQueue, BootstrapHwcPresent, BootstrapComplete,
++    BootstrapRelease, BootstrapCache,
++};
++class LarksDroidTimingSpan {
++    LarksDroidTimingStage mStage;
++    uint64_t mFrame, mObject, mLayers, mOutcome = 1;
++    LarksDroidTimingStamp mStart{};
++public:
++    LarksDroidTimingSpan(LarksDroidTimingStage stage, uint64_t frame,
++                       uint64_t object = 0, uint64_t layers = 0)
++          : mStage(stage), mFrame(frame), mObject(object), mLayers(layers) {
++        if (frame % 8 == 1) mStart = larksdroid_timing_start(frame);
++    }
++    LarksDroidTimingSpan(const LarksDroidTimingSpan&) = delete;
++    LarksDroidTimingSpan& operator=(const LarksDroidTimingSpan&) = delete;
++    ~LarksDroidTimingSpan() { stop(); }
++    void layers(uint64_t value) { mLayers = value; }
++    void outcome(bool success) { mOutcome = success ? 1 : 0; }
++    void stop() {
++        if (mStart.wall_ns == 0) return;
++        larksdroid_timing_finish(static_cast<uint32_t>(mStage), mObject, mFrame,
++                               mLayers, mOutcome, mStart);
++        mStart = {};
++    }
++};
++} // namespace android
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -140,6 +140,7 @@
+ #include "DisplayDevice.h"
+ #include "LarksDroidNativeWindow.h"
+ #include "LarksDroidTaskWork.h"
++#include "LarksDroidTiming.h"
+ #include "DisplayHardware/ComposerHal.h"
+ #include "DisplayHardware/FramebufferSurface.h"
+ #include "DisplayHardware/Hal.h"
+@@ -3333,6 +3334,9 @@ std::future<void> SurfaceFlinger::offloadGpuCompositedDisplays(
+ 
+ CompositeResultsPerDisplay SurfaceFlinger::composite(
+         PhysicalDisplayId pacesetterId, const scheduler::FrameTargeters& frameTargeters) {
++    static uint64_t timingSequence = 0;
++    const uint64_t timingFrame = ++timingSequence;
++    LarksDroidTimingSpan compositeTiming(LarksDroidTimingStage::Composite, timingFrame);
+     SFTRACE_ASYNC_FOR_TRACK_BEGIN(WorkloadTracer::TRACK_NAME, "Composition",
+                                   WorkloadTracer::COMPOSITION_TRACE_COOKIE);
+ 
+@@ -3346,6 +3350,7 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+     SFTRACE_NAME(ftl::Concat(__func__, ' ', ftl::to_underlying(vsyncId)).c_str());
+ 
+     compositionengine::CompositionRefreshArgs refreshArgs;
++    refreshArgs.larksdroidTimingFrame = timingFrame;
+     // adpf load up hint
+     refreshArgs.powerCallback = this;
+     refreshArgs.outputs.reserve(displays.size());
+@@ -3395,6 +3400,7 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+             ? copyMergedSnapshots(refreshArgs)
+             : addLayerSnapshotsToCompositionArgs(refreshArgs, kCursorOnly);
+     prepareLayersForComposition(refreshArgs, kCursorOnly, layers);
++    compositeTiming.layers(layers.size());
+ 
+     for (auto& [layer, layerFE] : layers) {
+         validateForReadback(layerFE);
+@@ -3492,6 +3498,7 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+         std::unordered_map<int32_t, DirectTaskFrame> taskFrames;
+         std::unordered_map<int32_t, bool> liveTasks;
+ 
++        LarksDroidTimingSpan scanTiming(LarksDroidTimingStage::TaskScan, timingFrame, 0, layers.size());
+         Rect displayBounds;
+         for (const auto& output : refreshArgs.outputs) {
+             if (output->getDisplayIdVariant().and_then(asPhysicalDisplayId) == pacesetterId) {
+@@ -3546,6 +3553,7 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+             frame.layers.emplace_back(owner, sp<LayerFE>::fromExisting(layerFE));
+         }
+ 
++        scanTiming.stop();
+         std::unordered_map<int32_t, sp<IBinder>> taskInputTokens;
+         for (const auto& [task, frame] : taskFrames) {
+             if (frame.applicationToken != nullptr) {
+@@ -3661,14 +3669,15 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+                     refreshArgs.colorTransformMatrix.has_value() ||
+                     refreshArgs.devOptFlashDirtyRegionsDelay.has_value();
+             const bool needsWork = taskOutput.work.needed(workRevision, dirty);
+-            if (base::GetBoolProperty("persist.vendor.larksdroid.task_stats", false) &&
+-                taskNow - lastTaskStats >= 5'000'000'000) {
++            if (larksdroidAudit() && taskNow - lastTaskStats >= 5'000'000'000) {
+                 ALOGI("LarksDroid task work: skipped=%" PRIu64 " snapshots=%" PRIu64 " prepared=%" PRIu64,
+                       skippedTasks, copiedSnapshots, preparedTasks);
+                 lastTaskStats = taskNow;
+             }
+             if (!needsWork) { ++skippedTasks; continue; }
+             ++preparedTasks;
++            LarksDroidTimingSpan copyTiming(LarksDroidTimingStage::SnapshotCopy, timingFrame,
++                                          task, frame.layers.size());
+             std::vector<uint32_t> layerOrder;
+             layerOrder.reserve(frame.layers.size());
+             for (auto& [owner, layer] : frame.layers) {
+@@ -3684,6 +3693,7 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+                 layer = copy;
+                 ++copiedSnapshots;
+             }
++            copyTiming.stop();
+             const bool layersChanged = layerOrder != taskOutput.layerOrder;
+             if (layersChanged) {
+                 taskOutput.layerOrder = std::move(layerOrder);
+@@ -3739,17 +3749,27 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+                             forceGeometry || refreshArgs.updatingOutputGeometryThisFrame,
+                     .updatingGeometryThisFrame =
+                             forceGeometry || refreshArgs.updatingGeometryThisFrame,
++                    .larksdroidTimingFrame = timingFrame,
+             };
+             // Resolve the same occlusion, clipping and HWC geometry used by
+             // normal composition, but export the original producer buffers
+             // before invoking RenderEngine. This policy is application-neutral.
+             if (directLayers &&
+                 larksdroidAsyncReleasesEnabled()) {
++                LarksDroidTimingSpan prepareTiming(LarksDroidTimingStage::DirectPrepare,
++                                                 timingFrame, task, frame.layers.size());
+                 compositionengine::LayerFESet snapshots;
+                 output->prepare(taskRefresh, snapshots);
+                 output->updateColorProfile(taskRefresh);
+                 output->updateCompositionState(taskRefresh);
+-                if (taskOutput.window->presentLayers(*output, targetSize.width, targetSize.height, *this)) {
++                prepareTiming.stop();
++                LarksDroidTimingSpan publishTiming(LarksDroidTimingStage::DirectPublish,
++                                                 timingFrame, task, frame.layers.size());
++                const bool accepted = taskOutput.window->presentLayers(*output, targetSize.width,
++                                                                       targetSize.height, *this);
++                publishTiming.outcome(accepted);
++                publishTiming.stop();
++                if (accepted) {
+                     taskOutput.invalidated = false;
+                     taskOutput.work.accept(workRevision);
+                     continue;
+@@ -3789,7 +3809,10 @@ CompositeResultsPerDisplay SurfaceFlinger::composite(
+                         renderengine::impl::ExternalTexture::Usage::WRITEABLE);
+             }
+             output->setLarksDroidTarget(texture);
++            LarksDroidTimingSpan renderTiming(LarksDroidTimingStage::FallbackRender,
++                                             timingFrame, task, frame.layers.size());
+             taskOutput.engine->present(taskRefresh);
++            renderTiming.stop();
+             // Every rotated target is still fully rendered. Damage describes
+             // differences from the last submitted frame, not target buffer age.
+             const bool fullDamage = forceGeometry || refreshArgs.updatingGeometryThisFrame;

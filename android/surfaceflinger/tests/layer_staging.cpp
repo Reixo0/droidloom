@@ -17,7 +17,7 @@
 #include <vector>
 
 // Only the Android RAII FD type needs a host substitute. The transport below
-// is extracted from DroidloomLayers.cpp after applying the real patch chain.
+// is extracted from LarksDroidLayers.cpp after applying the real patch chain.
 namespace base {
 class unique_fd {
     int fd = -1;
@@ -35,11 +35,11 @@ public:
     }
 };
 }
-#include "DroidloomLayerTransport.inc"
-#include "DroidloomTaskWork.h"
+#include "LarksDroidLayerTransport.inc"
+#include "LarksDroidTaskWork.h"
 
 void workTests() {
-    android::DroidloomTaskWork work;
+    android::LarksDroidTaskWork work;
     const auto gather = [&](bool reversed = false) {
         work.begin();
         for (uint64_t value : (reversed ? std::vector<uint64_t>{2, 1} : std::vector<uint64_t>{1, 2}))

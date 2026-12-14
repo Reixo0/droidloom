@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Copyright (C) 2026 Droidloom
+  SPDX-License-Identifier: GPL-3.0-or-later
+  See LICENSE and LICENSES/GPL-3.0-or-later.txt for the license terms.
+-->
+<!--
+  Android requires a primary module while bootstrapping AudioFlinger. The
+  output is a BUS device selecting the private host PipeWire bridge. The input
+  is a built-in microphone, because the default policy engine routes the usual
+  capture sources (MIC, VOICE_COMMUNICATION, CAMCORDER and the like) only to
+  microphone devices and has no default for a BUS input; the HAL sends it to
+  the same bridge. Missing host endpoints and denied capture retain the timed
+  silence fallback.
+
+  Each kind of sound with a volume of its own on the host has its own BUS
+  output, so Android never mixes them: media (and anything not routed
+  elsewhere), notifications, the ringtone, alarms and calls. LarksDroid's
+  SystemUI routes the usages to them with an audio policy, as Android
+  Automotive routes to its buses, and the HAL names each host stream by its
+  BUS address.
+-->
+<module name="default" halVersion="3.0">
+    <attachedDevices>
+        <item>LarksDroid Host Output</item>
+        <item>LarksDroid Host Notification</item>
+        <item>LarksDroid Host Ringtone</item>
+        <item>LarksDroid Host Alarm</item>
+        <item>LarksDroid Host Call</item>
+        <item>LarksDroid Host Input</item>
+    </attachedDevices>
+    <defaultOutputDevice>LarksDroid Host Output</defaultOutputDevice>
+    <mixPorts>
+        <mixPort name="larksdroid host output" role="source"
+            flags="AUDIO_OUTPUT_FLAG_PRIMARY">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="larksdroid host notification" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="larksdroid host ringtone" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="larksdroid host alarm" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="larksdroid host call" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="larksdroid host input" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                samplingRates="48000" channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+        </mixPort>
+    </mixPorts>
+    <devicePorts>
+        <devicePort tagName="LarksDroid Host Output" type="AUDIO_DEVICE_OUT_BUS"
+            role="sink" address="larksdroid-host-output"/>
+        <devicePort tagName="LarksDroid Host Notification" type="AUDIO_DEVICE_OUT_BUS"
+            role="sink" address="larksdroid-host-notification"/>
+        <devicePort tagName="LarksDroid Host Ringtone" type="AUDIO_DEVICE_OUT_BUS"
+            role="sink" address="larksdroid-host-ringtone"/>
+        <devicePort tagName="LarksDroid Host Alarm" type="AUDIO_DEVICE_OUT_BUS"
+            role="sink" address="larksdroid-host-alarm"/>
+        <devicePort tagName="LarksDroid Host Call" type="AUDIO_DEVICE_OUT_BUS"
+            role="sink" address="larksdroid-host-call"/>
+        <devicePort tagName="LarksDroid Host Input" type="AUDIO_DEVICE_IN_BUILTIN_MIC"
+            role="source" address="larksdroid-host-input"/>
+    </devicePorts>
+    <routes>
+        <route type="mix" sink="LarksDroid Host Output"
+            sources="larksdroid host output"/>
+        <route type="mix" sink="LarksDroid Host Notification"
+            sources="larksdroid host notification"/>
+        <route type="mix" sink="LarksDroid Host Ringtone"
+            sources="larksdroid host ringtone"/>
+        <route type="mix" sink="LarksDroid Host Alarm"
+            sources="larksdroid host alarm"/>
+        <route type="mix" sink="LarksDroid Host Call"
+            sources="larksdroid host call"/>
+        <route type="mix" sink="larksdroid host input"
+            sources="LarksDroid Host Input"/>
+    </routes>
+</module>

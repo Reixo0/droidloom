@@ -15,14 +15,14 @@ index 8a2c3be..0000000 100644
  
  void Controllers::init() {
 -    if (initIptablesRules()) {
-+    const bool cellOwnsPacketPolicy = std::getenv("DROIDLOOM_CELL") != nullptr;
++    const bool cellOwnsPacketPolicy = std::getenv("LARKSDROID_CELL") != nullptr;
 +    const bool iptablesReady = iptablesRestoreCtrl.available() && initIptablesRules() == 0;
 +    if (!iptablesReady && !cellOwnsPacketPolicy) {
          gLog.error("Failed to initialize iptables rules");
          exit(1);
      }
 +    if (!iptablesReady) {
-+        gLog.info("Droidloom cell: host nftables owns packet policy; legacy iptables unavailable");
++        gLog.info("LarksDroid cell: host nftables owns packet policy; legacy iptables unavailable");
 +    }
      Stopwatch s;
  
@@ -46,7 +46,7 @@ index 8a2c3be..0000000 100644
 +        }
 +        gLog.info("Enabling bandwidth control: %" PRId64 "us", s.getTimeAndResetUs());
 +    } else {
-+        gLog.info("Droidloom cell: Android bandwidth policy is delegated to the host");
++        gLog.info("LarksDroid cell: Android bandwidth policy is delegated to the host");
      }
 -    gLog.info("Enabling bandwidth control: %" PRId64 "us", s.getTimeAndResetUs());
  
@@ -58,7 +58,7 @@ index 8a2c3be..0000000 100644
      if (!isOk(xStatus)) {
 -        gLog.error("Failed to initialize XfrmController (%s)", netdutils::toString(xStatus).c_str());
 +        if (cellOwnsPacketPolicy) {
-+            gLog.info("Droidloom cell: XFRM is unavailable (%s)",
++            gLog.info("LarksDroid cell: XFRM is unavailable (%s)",
 +                      netdutils::toString(xStatus).c_str());
 +            return;
 +        }
@@ -90,7 +90,7 @@ index 49b48d3..0000000 100644
 +// Without the legacy tables every iptables-restore exits on its first command,
 +// and stopProcess() then sleeps 100 ms per process before reaping it.
 +bool legacyTablesUsable() {
-+    return std::getenv("DROIDLOOM_CELL") == nullptr ||
++    return std::getenv("LARKSDROID_CELL") == nullptr ||
 +           (access("/proc/net/ip_tables_names", F_OK) == 0 &&
 +            access("/proc/net/ip6_tables_names", F_OK) == 0);
 +}
@@ -126,7 +126,7 @@ index b1c8dcd..0000000 100644
      int execute(const IptablesTarget target, const std::string& commands,
                  std::string* output) override;
  
-+    // False in a Droidloom cell whose kernel has no legacy tables. The host owns
++    // False in a LarksDroid cell whose kernel has no legacy tables. The host owns
 +    // packet policy there, and execute() fails without starting iptables-restore.
 +    bool available() const { return mAvailable; }
 +
@@ -158,8 +158,8 @@ index 775bbbb..0000000 100644
  //   same interface.
  int modifyIncomingPacketMark(unsigned netId, const char* interface, Permission permission,
                               bool add) {
-+    if (std::getenv("DROIDLOOM_CELL") != nullptr) {
-+        ALOGI("Droidloom cell: host nftables owns incoming packet policy");
++    if (std::getenv("LARKSDROID_CELL") != nullptr) {
++        ALOGI("LarksDroid cell: host nftables owns incoming packet policy");
 +        return 0;
 +    }
 +
@@ -182,7 +182,7 @@ index b159d95..0000000 100644
      TetherStatsList statsList;
      std::string parsedIptablesOutput;
  
-+    // A Droidloom cell without the legacy tables never tethers. NetworkStats
++    // A LarksDroid cell without the legacy tables never tethers. NetworkStats
 +    // polls this at boot and on every app state change.
 +    if (!gCtls->iptablesRestoreCtrl.available()) {
 +        return statsList;
@@ -200,12 +200,12 @@ index be9a1d0..0000000 100644
  
      std::unique_ptr<NFLogListener> logListener;
 -    {
-+    if (getenv("DROIDLOOM_CELL") != nullptr) {
++    if (getenv("LARKSDROID_CELL") != nullptr) {
 +        // The host owns packet policy and installs no NFLOG rules; the cell's
 +        // kernel also rejects nfnetlink_log setup. Its error replies arrive on
 +        // the listener thread while the resolver below replaces the process
 +        // logger, which aborts netd.
-+        gLog.info("Droidloom cell: no wakeup packet logging; the host owns packet policy");
++        gLog.info("LarksDroid cell: no wakeup packet logging; the host owns packet policy");
 +    } else {
          auto result = makeNFLogListener();
          if (!isOk(result)) {

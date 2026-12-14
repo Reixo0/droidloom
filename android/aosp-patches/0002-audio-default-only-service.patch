@@ -6,13 +6,13 @@ index f46c2ee..cdb3dd4 100644
      }),
  }
  
-+// Droidloom uses only the default module with BUS endpoints. Keep the upstream
++// LarksDroid uses only the default module with BUS endpoints. Keep the upstream
 +// implementation, but do not link Bluetooth, USB, remote-submix, or effects
 +// implementations that cannot be reached from its audio policy.
 +cc_library_static {
-+    name: "libaudioservicedroidloomimpl",
-+    whole_static_libs: ["libdroidloom_audio_client"],
-+    export_static_lib_headers: ["libdroidloom_audio_client"],
++    name: "libaudioservicelarksdroidimpl",
++    whole_static_libs: ["liblarksdroid_audio_client"],
++    export_static_lib_headers: ["liblarksdroid_audio_client"],
 +    defaults: [
 +        "aidlaudioservice_defaults",
 +        "latest_android_media_audio_common_types_ndk_shared",
@@ -80,7 +80,7 @@ index f46c2ee..cdb3dd4 100644
 +        "-Werror",
 +        "-Wthread-safety",
 +        "-DBACKEND_NDK",
-+        "-DDROIDLOOM_AUDIO_DEFAULT_ONLY",
++        "-DLARKSDROID_AUDIO_DEFAULT_ONLY",
 +    ] + select(release_flag("RELEASE_HARDWARE_AUDIO_USE_CAP_AIDL"), {
 +        true: [],
 +        default: ["-DDISABLE_CAP_AIDL"],
@@ -95,7 +95,7 @@ index f46c2ee..cdb3dd4 100644
  }
  
 +cc_binary {
-+    name: "android.hardware.audio.service-aidl.droidloom",
++    name: "android.hardware.audio.service-aidl.larksdroid",
 +    relative_install_path: "hw",
 +    defaults: [
 +        "aidlaudioservice_defaults",
@@ -105,7 +105,7 @@ index f46c2ee..cdb3dd4 100644
 +        "latest_android_media_audio_common_types_ndk_shared",
 +    ],
 +    static_libs: [
-+        "libaudioservicedroidloomimpl",
++        "libaudioservicelarksdroidimpl",
 +    ],
 +    shared_libs: [
 +        "libaudio_aidl_conversion_common_ndk",
@@ -121,7 +121,7 @@ index f46c2ee..cdb3dd4 100644
 +        "-Wthread-safety",
 +        "-DBACKEND_NDK",
 +        // All translation units must see the same conditional driver interface.
-+        "-DDROIDLOOM_AUDIO_DEFAULT_ONLY",
++        "-DLARKSDROID_AUDIO_DEFAULT_ONLY",
 +    ],
 +    installable: false,
 +}
@@ -139,10 +139,10 @@ index 6f37f0b..b3a5006 100644
  #include "core-impl/Module.h"
 -#include "core-impl/ModuleBluetooth.h"
  #include "core-impl/ModulePrimary.h"
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
-+#include <droidloom_audio.h>
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
++#include <larksdroid_audio.h>
 +#endif
-+#ifndef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifndef LARKSDROID_AUDIO_DEFAULT_ONLY
 +#include "core-impl/ModuleBluetooth.h"
  #include "core-impl/ModuleRemoteSubmix.h"
  #include "core-impl/ModuleStub.h"
@@ -155,7 +155,7 @@ index 6f37f0b..b3a5006 100644
      switch (type) {
          case Type::DEFAULT:
              return ndk::SharedRefBase::make<ModulePrimary>(std::move(config));
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +        default:
 +            return nullptr;
 +#else
@@ -174,8 +174,8 @@ index 6f37f0b..b3a5006 100644
  ndk::ScopedAStatus Module::setMicMute(bool in_mute) {
      LOG(DEBUG) << __func__ << ": " << mType << ": " << in_mute;
      mMicMute = in_mute;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
-+    droidloom_audio::mic_mute.store(in_mute);
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
++    larksdroid_audio::mic_mute.store(in_mute);
 +#endif
      return ndk::ScopedAStatus::ok();
  }
@@ -184,16 +184,16 @@ index 6f37f0b..b3a5006 100644
  }
  
  ndk::ScopedAStatus Module::onMasterMuteChanged(bool mute __unused) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
-+    droidloom_audio::master_mute.store(mute);
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
++    larksdroid_audio::master_mute.store(mute);
 +#endif
      LOG(VERBOSE) << __func__ << ": " << mType << ": do nothing and return ok";
      return ndk::ScopedAStatus::ok();
  }
  
  ndk::ScopedAStatus Module::onMasterVolumeChanged(float volume __unused) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
-+    droidloom_audio::master_volume.store(volume);
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
++    larksdroid_audio::master_volume.store(volume);
 +#endif
      LOG(VERBOSE) << __func__ << ": " << mType << ": do nothing and return ok";
      return ndk::ScopedAStatus::ok();
@@ -206,7 +206,7 @@ index 9e4e9e7..b0aa42c 100644
          const ::aidl::android::media::audio::common::AudioFormatDescription& format,
          const ::aidl::android::media::audio::common::AudioIoFlags& flags, int32_t latencyMs,
          int32_t sampleRateHz, int32_t* bufferSizeFrames) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    // Keep the short BUS output aligned with the host's power-of-two periods.
 +    if (format.type == ::aidl::android::media::audio::common::AudioFormatType::PCM &&
 +        flags.getTag() == AudioIoFlags::output && sampleRateHz == 48000) {
@@ -221,7 +221,7 @@ index 9e4e9e7..b0aa42c 100644
      // the virtual Android device implementation to pass CTS. Hardware implementations
      // should have significantly lower latency.
      static constexpr int32_t kStandardLatencyMs = 85;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    return portConfig.flags.value().getTag() == AudioIoFlags::output ? 5 : 20;
 +#endif
      return hasMmapFlag(portConfig.flags.value()) ? kLowLatencyMs : kStandardLatencyMs;
@@ -243,7 +243,7 @@ index 2670c40..bfbf1ac 100644
      bool fatal = false;
      int32_t latency = mContext->getNominalLatencyMs();
 +    void* dataBuffer = mDataBuffer.get();
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (isConnected && byteCount >= frameSize) {
 +        size_t frames = byteCount / frameSize;
 +        const auto status = mDriver->prepareTransfer(&dataBuffer, &frames);
@@ -266,7 +266,7 @@ index 2670c40..bfbf1ac 100644
      const size_t actualByteCount = actualFrameCount * frameSize;
 -    if (bool success = actualByteCount > 0 ? dataMQ->write(&mDataBuffer[0], actualByteCount) : true;
 -        success) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (mDriver->isInputMuted()) {
 +        memset(mDataBuffer.get(), 0, actualByteCount);
 +        dataBuffer = mDataBuffer.get();
@@ -274,7 +274,7 @@ index 2670c40..bfbf1ac 100644
 +#endif
 +    const bool success = actualByteCount == 0 || dataMQ->write(
 +            static_cast<int8_t*>(dataBuffer), actualByteCount);
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (mDriver->completeTransfer() != ::android::OK) fatal = true;
 +#endif
 +    if (success) {
@@ -289,7 +289,7 @@ index 2670c40..bfbf1ac 100644
 +    void* dataBuffer = mDataBuffer.get();
 +    size_t byteCount = std::min({clientSize, readByteCount, mDataBufferSize});
 +    bool readSuccess = true;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    bool external = false;
 +    if (mIsConnected && byteCount >= frameSize) {
 +        size_t frames = byteCount / frameSize;
@@ -342,7 +342,7 @@ index 2670c40..bfbf1ac 100644
              actualFrameCount = byteCount / frameSize;
          }
          const size_t actualByteCount = actualFrameCount * frameSize;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +        if (mDriver->completeTransfer() != ::android::OK) fatal = true;
 +#endif
          // Frames are consumed and counted regardless of the connection status.
@@ -350,7 +350,7 @@ index 2670c40..bfbf1ac 100644
          mContext->advanceFrameCount(actualFrameCount);
          populateReply(reply, isConnected);
      } else {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +        mDriver->completeTransfer();
 +#endif
          LOG(WARNING) << __func__ << ": reading of " << readByteCount
@@ -364,7 +364,7 @@ index f4aeaa4..d9921da 100644
      virtual ::android::status_t start() = 0;
      virtual ::android::status_t transfer(void* buffer, size_t frameCount, size_t* actualFrameCount,
                                           int32_t* latencyMs) = 0;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    // Retain externally shared sample memory through FMQ access and processing.
 +    // Drivers without a shared pool keep the reference scratch-buffer path.
 +    virtual ::android::status_t prepareTransfer(void** /*buffer*/, size_t* /*frameCount*/) {
@@ -384,8 +384,8 @@ index 87dcc3b..602b8a8 100644
  #include "DriverStubImpl.h"
  #include "StreamAlsaMonoPipe.h"
  #include "primary/PrimaryMixer.h"
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
-+#include <droidloom_audio.h>
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
++#include <larksdroid_audio.h>
 +#endif
  
  namespace aidl::android::hardware::audio::core {
@@ -394,10 +394,10 @@ index 87dcc3b..602b8a8 100644
                                   int32_t* latencyMs) override;
      ::android::status_t refinePosition(StreamDescriptor::Position* position) override;
      void shutdown() override;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    ::android::status_t prepareTransfer(void** buffer, size_t* frameCount) override;
 +    ::android::status_t completeTransfer() override;
-+    bool isInputMuted() const override { return droidloom_audio::mic_mute.load(); }
++    bool isInputMuted() const override { return larksdroid_audio::mic_mute.load(); }
 +#endif
  
      // Overridden methods of 'StreamCommonImpl', called on a Binder thread.
@@ -406,7 +406,7 @@ index 87dcc3b..602b8a8 100644
      bool isStubStreamOnWorker() const { return mCurrAlsaDeviceId == kStubDeviceId; }
  
      DriverStubImpl mStubDriver;
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    void dropHost(const char* operation, int status);
 +    bool hostControl(uint64_t command);
 +
@@ -430,14 +430,14 @@ index ac0d302..13f4e77 100644
  }
  
  ::android::status_t StreamPrimary::drain(StreamDescriptor::DrainMode mode) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (hostControl(mIsInput ? DL_AUDIO_FLUSH : DL_AUDIO_DRAIN)) return ::android::OK;
 +#endif
      return isStubStreamOnWorker() ? mStubDriver.drain(mode) : StreamAlsaMonoPipe::drain(mode);
  }
  
  ::android::status_t StreamPrimary::flush() {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (hostControl(DL_AUDIO_FLUSH)) return ::android::OK;
 +#endif
      RETURN_STATUS_IF_ERROR(isStubStreamOnWorker() ? mStubDriver.flush()
@@ -447,14 +447,14 @@ index ac0d302..13f4e77 100644
  }
  
  ::android::status_t StreamPrimary::pause() {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (hostControl(DL_AUDIO_PAUSE)) return ::android::OK;
 +#endif
      return isStubStreamOnWorker() ? mStubDriver.pause() : StreamAlsaMonoPipe::pause();
  }
  
  ::android::status_t StreamPrimary::standby() {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (hostControl(DL_AUDIO_STANDBY)) return ::android::OK;
 +#endif
      return isStubStreamOnWorker() ? mStubDriver.standby() : StreamAlsaMonoPipe::standby();
@@ -464,9 +464,9 @@ index ac0d302..13f4e77 100644
          StreamAlsaMonoPipe::shutdown();  // Close currently opened ALSA devices.
      }
      if (isStub) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +        if (!mHostAudio) {
-+            const int status = dl_audio_open_role("/dev/socket/droidloom/audio",
++            const int status = dl_audio_open_role("/dev/socket/larksdroid/audio",
 +                    mIsInput ? DL_AUDIO_CAPTURE : DL_AUDIO_PLAYBACK,
 +                    mContext.getSampleRate(), mFrameSizeBytes / sizeof(int16_t),
 +                    mIsInput ? 1024 : 8192, mIsInput ? DL_AUDIO_MEDIA : mHostRole.load(),
@@ -489,7 +489,7 @@ index ac0d302..13f4e77 100644
  
  ::android::status_t StreamPrimary::transfer(void* buffer, size_t frameCount,
                                              size_t* actualFrameCount, int32_t* latencyMs) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (mHostAudio) {
 +        if (!frameCount) {
 +            *actualFrameCount = 0;
@@ -499,8 +499,8 @@ index ac0d302..13f4e77 100644
 +        *actualFrameCount = frameCount;
 +        mHostTransferredFrames = frameCount;
 +        if (!mIsInput) {
-+            const float gain = droidloom_audio::master_mute.load() ? 0.0f
-+                    : droidloom_audio::master_volume.load();
++            const float gain = larksdroid_audio::master_mute.load() ? 0.0f
++                    : larksdroid_audio::master_volume.load();
 +            if (gain != 1.0f) {
 +                int16_t* samples = static_cast<int16_t*>(buffer);
 +                const size_t count = frameCount * mFrameSizeBytes / sizeof(int16_t);
@@ -522,7 +522,7 @@ index ac0d302..13f4e77 100644
  
 -::android::status_t StreamPrimary::refinePosition(StreamDescriptor::Position*) {
 +::android::status_t StreamPrimary::refinePosition(StreamDescriptor::Position* position) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (mHostAudio) {
 +        struct dl_audio_position host;
 +        if (const int status = dl_audio_position(mHostAudio, &host); status) {
@@ -542,7 +542,7 @@ index ac0d302..13f4e77 100644
  }
  
  void StreamPrimary::shutdown() {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    dl_audio_close(mHostAudio);
 +    mHostAudio = mHostBuffer = nullptr;
 +#endif
@@ -550,7 +550,7 @@ index ac0d302..13f4e77 100644
      mStubDriver.shutdown();
  }
  
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +::android::status_t StreamPrimary::prepareTransfer(void** buffer, size_t* frameCount) {
 +    if (!mHostAudio) return ::android::INVALID_OPERATION;
 +    const int status = dl_audio_acquire(mHostAudio, std::min<size_t>(*frameCount, mIsInput ? 1024 : 256),
@@ -595,7 +595,7 @@ index ac0d302..13f4e77 100644
 +}
 +#endif
 +
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +namespace {
 +// Android's audio policy sends each kind of sound to its own BUS output
 +// (audio_policy_configuration.xml); the host gives each its own volume.
@@ -605,10 +605,10 @@ index ac0d302..13f4e77 100644
 +        return DL_AUDIO_MEDIA;
 +    }
 +    const std::string& address = devices[0].address.get<AudioDeviceAddress::id>();
-+    if (address == "droidloom-host-notification") return DL_AUDIO_NOTIFICATION;
-+    if (address == "droidloom-host-ringtone") return DL_AUDIO_RINGTONE;
-+    if (address == "droidloom-host-alarm") return DL_AUDIO_ALARM;
-+    if (address == "droidloom-host-call") return DL_AUDIO_CALL;
++    if (address == "larksdroid-host-notification") return DL_AUDIO_NOTIFICATION;
++    if (address == "larksdroid-host-ringtone") return DL_AUDIO_RINGTONE;
++    if (address == "larksdroid-host-alarm") return DL_AUDIO_ALARM;
++    if (address == "larksdroid-host-call") return DL_AUDIO_CALL;
 +    return DL_AUDIO_MEDIA;
 +}
 +}  // namespace
@@ -616,7 +616,7 @@ index ac0d302..13f4e77 100644
 +
  ndk::ScopedAStatus StreamPrimary::setConnectedDevices(const ConnectedDevices& devices) {
      LOG(DEBUG) << __func__ << ": " << ::android::internal::ToString(devices);
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +    if (!mIsInput) mHostRole.store(hostRole(devices));
 +#endif
      if (devices.size() > 1) {
@@ -651,7 +651,7 @@ index 74a4edc..a56ca85 100644
          }
      }
      if (mIsInput) {
-+#ifdef DROIDLOOM_AUDIO_DEFAULT_ONLY
++#ifdef LARKSDROID_AUDIO_DEFAULT_ONLY
 +        memset(buffer, 0, frameCount * mFrameSizeBytes);
 +#else
          uint8_t* byteBuffer = static_cast<uint8_t*>(buffer);

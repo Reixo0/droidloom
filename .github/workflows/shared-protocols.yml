@@ -18,11 +18,11 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v5
         with:
-          repository: denialwm/denial
+          repository: Reixo0/larks
           ref: dev
-          path: .work/shared-denial
+          path: .work/shared-larks
           persist-credentials: false
       - name: Compare all shared protocol XMLs byte for byte
         env:
-          DROIDLOOM_DENIAL_SOURCE: ${{ github.workspace }}/.work/shared-denial
-        run: cargo test --locked -j 1 -p droidloom-contracts --test repository_contracts shared_wayland_protocols_match_denial
+          LARKSDROID_LARKS_SOURCE: ${{ github.workspace }}/.work/shared-larks
+        run: cargo test --locked -j 1 -p larksdroid-contracts --test repository_contracts shared_wayland_protocols_match_larks

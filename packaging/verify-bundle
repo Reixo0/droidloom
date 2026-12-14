@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seal and verify complete Droidloom payloads without executing target binaries."""
+"""Seal and verify complete LarksDroid payloads without executing target binaries."""
 import argparse
 import hashlib
 import json
@@ -9,19 +9,19 @@ import stat
 import sys
 import zipfile
 
-MANIFEST = 'droidloom-bundle.json'
-MARKER = re.compile(rb'DROIDLOOM_INPUT_ABI=([0-9]{1,5});')
-RUNTIME = pathlib.Path('usr/lib/droidloom/runtime')
-COMPOSER = RUNTIME / 'bin/android.hardware.graphics.composer3-service.droidloom'
+MANIFEST = 'larksdroid-bundle.json'
+MARKER = re.compile(rb'LARKSDROID_INPUT_ABI=([0-9]{1,5});')
+RUNTIME = pathlib.Path('usr/lib/larksdroid/runtime')
+COMPOSER = RUNTIME / 'bin/android.hardware.graphics.composer3-service.larksdroid'
 POLICY_JAR = RUNTIME / 'framework/services.jar'
 POLICY_NATIVE = RUNTIME / 'lib64/libinputflinger.so'
-POLICY_ABI = b'DROIDLOOM_WINDOW_POLICY_ABI=1;'
-TASK_ABI = b'DROIDLOOM_TASK_BACKEND_ABI=6;'
-NATIVE_INPUT_ABI = b'DROIDLOOM_NATIVE_INPUT_ABI=2;'
-CHANNELS_ABI = b'DROIDLOOM_HOST_CHANNELS_ABI=1;'
-DIRECT_INPUT_ABI = b'DROIDLOOM_DIRECT_INPUT_ABI=1;'
-FRAMEWORK_ABI = b'DROIDLOOM_FRAMEWORK_CONTROL_ABI=1;'
-NOTIFICATIONS_ABI = b'DROIDLOOM_NOTIFICATIONS_ABI=2;'
+POLICY_ABI = b'LARKSDROID_WINDOW_POLICY_ABI=1;'
+TASK_ABI = b'LARKSDROID_TASK_BACKEND_ABI=6;'
+NATIVE_INPUT_ABI = b'LARKSDROID_NATIVE_INPUT_ABI=2;'
+CHANNELS_ABI = b'LARKSDROID_HOST_CHANNELS_ABI=1;'
+DIRECT_INPUT_ABI = b'LARKSDROID_DIRECT_INPUT_ABI=1;'
+FRAMEWORK_ABI = b'LARKSDROID_FRAMEWORK_CONTROL_ABI=1;'
+NOTIFICATIONS_ABI = b'LARKSDROID_NOTIFICATIONS_ABI=2;'
 
 
 def abi(data, label):
@@ -47,7 +47,7 @@ def compatibility(root):
         raise ValueError(f'unsupported Composer ELF architecture: {machine}')
     sender = abi(binary, str(COMPOSER))
     if (DIRECT_INPUT_ABI not in binary or DIRECT_INPUT_ABI not in
-            (root / 'usr/bin/droidloom-wayland').read_bytes()):
+            (root / 'usr/bin/larksdroid-wayland').read_bytes()):
         raise ValueError('Composer and presenter lack paired direct input ABI 1')
     with zipfile.ZipFile(root / POLICY_JAR) as archive:
         policy_java = b''.join(archive.read(n) for n in archive.namelist()
@@ -67,26 +67,26 @@ def compatibility(root):
     native_input = abi(policy_native, str(POLICY_NATIVE))
     if native_input != sender:
         raise ValueError(f'input protocol mismatch: Composer v{sender}, InputFlinger v{native_input}')
-    if b'Lcom/android/server/wm/DroidloomApplicationCatalog;' not in policy_java:
+    if b'Lcom/android/server/wm/LarksDroidApplicationCatalog;' not in policy_java:
         raise ValueError('in-process application catalog class is missing')
     if any(FRAMEWORK_ABI not in data for data in [policy_java, policy_native,
-            (root / 'usr/bin/droidloomd').read_bytes(), (root / 'usr/bin/droidloom-applications').read_bytes()]):
+            (root / 'usr/bin/larksdroidd').read_bytes(), (root / 'usr/bin/larksdroid-applications').read_bytes()]):
         raise ValueError('framework/native/lifecycle/catalog peers lack framework control ABI 1')
     if any(NOTIFICATIONS_ABI not in data for data in [dex(root / RUNTIME / 'systemui/SystemUI.apk'),
-            (root / 'usr/bin/droidloom-wayland').read_bytes()]):
+            (root / 'usr/bin/larksdroid-wayland').read_bytes()]):
         raise ValueError('SystemUI/presenter lack notification delta ABI 2')
-    for artifact in [POLICY_JAR, RUNTIME / 'systemui/SystemUI.apk', RUNTIME / 'ime/DroidloomIME.apk']:
+    for artifact in [POLICY_JAR, RUNTIME / 'systemui/SystemUI.apk', RUNTIME / 'ime/LarksDroidIME.apk']:
         if CHANNELS_ABI not in dex(root / artifact):
             raise ValueError(f'{artifact}: missing direct host channels ABI 1')
-    if CHANNELS_ABI not in (root / 'usr/bin/droidloom-wayland').read_bytes():
+    if CHANNELS_ABI not in (root / 'usr/bin/larksdroid-wayland').read_bytes():
         raise ValueError('presenter lacks direct host channels ABI 1')
-    for retired in ['droidloom-input-bridge', 'droidloom-input-bridge.jar', 'droidloom-input-bridge.rc',
-                    'droidloom-task-launcher', 'libdroidloom_task_launcher.dylib.so', 'droidloom-application-catalog.jar']:
+    for retired in ['larksdroid-input-bridge', 'larksdroid-input-bridge.jar', 'larksdroid-input-bridge.rc',
+                    'larksdroid-task-launcher', 'liblarksdroid_task_launcher.dylib.so', 'larksdroid-application-catalog.jar']:
         if any((root / RUNTIME).rglob(retired)):
             raise ValueError('retired support artifact remains in payload')
-    for name in ['droidloomd', 'droidloomctl', 'droidloom-supervisor',
-                 'droidloom-wayland', 'droidloom-applications', 'droidloom-audio', 'droidloom-location', 'droidloom-sensors', 'droidloom-gpu-server',
-                 'droidloom-devices']:
+    for name in ['larksdroidd', 'larksdroidctl', 'larksdroid-supervisor',
+                 'larksdroid-wayland', 'larksdroid-applications', 'larksdroid-audio', 'larksdroid-location', 'larksdroid-sensors', 'larksdroid-gpu-server',
+                 'larksdroid-devices']:
         with (root / 'usr/bin' / name).open('rb') as source:
             header = source.read(20)
         if header[:4] != b'\x7fELF' or header[5:6] != b'\x01' or int.from_bytes(header[18:20], 'little') != machine:
@@ -146,7 +146,7 @@ def main():
     try:
         contract = (seal if args.operation == 'seal' else verify)(args.payload.resolve())
     except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
-        parser.exit(1, f'Droidloom bundle rejected: {error}\n')
+        parser.exit(1, f'LarksDroid bundle rejected: {error}\n')
     print(json.dumps(contract, sort_keys=True))
 
 

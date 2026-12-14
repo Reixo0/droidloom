@@ -1,0 +1,49 @@
+package {
+    // The APEX recipe adapts AOSP's example; keep its upstream attribution
+    // alongside the license for LarksDroid's changes.
+    default_applicable_licenses: ["Android-Apache-2.0", "larksdroid_license"],
+}
+
+// LarksDroid only needs a timing-correct, silent audio endpoint to let Android's
+// framework boot.  The upstream example APEX also bundles the complete effects
+// suite (including ML-backed effects), which is unrelated to that requirement.
+apex {
+    name: "com.android.hardware.audio.larksdroid",
+    apex_available_name: "com.android.hardware.audio",
+    manifest: "manifest.json",
+    file_contexts: "file_contexts",
+    key: "com.android.hardware.key",
+    certificate: ":com.android.hardware.certificate",
+    updatable: false,
+    vendor: true,
+
+    binaries: [
+        "android.hardware.audio.service-aidl.larksdroid",
+        "android.hardware.audio.effect.service-aidl.example",
+    ],
+    prebuilts: [
+        "larksdroid.audio.effects.config",
+        "larksdroid.audio.service.rc",
+        "larksdroid.audio.service.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "larksdroid.audio.effects.config",
+    src: "audio_effects_config.xml",
+    filename: "audio_effects_config.xml",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "larksdroid.audio.service.rc",
+    src: "larksdroid.audio.service.rc",
+    installable: false,
+}
+
+prebuilt_etc {
+    name: "larksdroid.audio.service.xml",
+    src: "larksdroid.audio.service.xml",
+    sub_dir: "vintf",
+    installable: false,
+}

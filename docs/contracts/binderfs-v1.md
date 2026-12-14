@@ -1,6 +1,6 @@
 # Private Binder creation contract v1
 
-`droidloomd` mounts a new binderfs instance inside the cell mount namespace at
+`larksdroidd` mounts a new binderfs instance inside the cell mount namespace at
 `/dev/binderfs`. It does not bind-mount `/dev/binder`, `/dev/hwbinder`, or
 `/dev/vndbinder` from the host.
 

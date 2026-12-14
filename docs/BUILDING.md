@@ -1,6 +1,6 @@
 # Build the pacman packages
 
-The Rust package builder compiles Droidloom's host programs and modified Android
+The Rust package builder compiles LarksDroid's host programs and modified Android
 components, assembles the Android image, and produces a matching runtime/image
 pacman package pair. It uses pinned upstream Android base and toolchain inputs;
 it does not rebuild every upstream Android component from source.
@@ -23,7 +23,7 @@ are documented in that snapshot. Optional Google apps are not published.
 
 ### Manually controlled local worker
 
-The runner and all its build state live under `/mnt/puck/logix/droidloom`:
+The runner and all its build state live under `/mnt/puck/logix/larksdroid`:
 
 - `runner/`: official GitHub runner, credentials and diagnostic logs.
 - `work/`: Actions checkouts and temporary files, cleaned by checkout each run.
@@ -44,13 +44,13 @@ No host sudo is used by the runner or package builds.
 Install or refresh the official runner while stopped:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- runner setup
+cargo run --locked -j 1 -p larksdroid-package -- runner setup
 ```
 
 Before pushing `main`, arm one job, then push:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- runner start
+cargo run --locked -j 1 -p larksdroid-package -- runner start
 git push origin main
 ```
 
@@ -61,9 +61,9 @@ trusted changes. This runner uses the local user's account and is not a security
 boundary around workflow code.
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- runner status
-journalctl --user -fu droidloom-actions-runner
-cargo run --locked -j 1 -p droidloom-package -- runner stop
+cargo run --locked -j 1 -p larksdroid-package -- runner status
+journalctl --user -fu larksdroid-actions-runner
+cargo run --locked -j 1 -p larksdroid-package -- runner stop
 ```
 
 `stop` also removes a leftover GitHub registration, stops remaining build
@@ -73,12 +73,12 @@ an active workflow in GitHub before stopping its worker. Re-arm and rerun a fail
 workflow after fixing its cause. A Pages failure can leave uploaded archives, but
 the previous database remains live until deployment succeeds.
 
-`DROIDLOOM_PACKAGE_WORK` overrides the default `.work/arch` directory for builds
+`LARKSDROID_PACKAGE_WORK` overrides the default `.work/arch` directory for builds
 and package checks; it must be an absolute path. The Rust runner tool sets it to the persistent
 cache above, outside checkout cleanup; machine paths stay out of the workflow. Do not use `--clean` for normal releases.
 The first build needs the full download/compile; later builds reuse the cache.
 For a SurfaceFlinger-only change, reuse a prepared ARM64 workspace with
-`cargo run --locked -j 2 -p droidloom-update -- --jobs 4 framework-build --work .work/arch/build --product droidloom_arm64 --surfaceflinger-only`.
+`cargo run --locked -j 2 -p larksdroid-update -- --jobs 4 framework-build --work .work/arch/build --product larksdroid_arm64 --surfaceflinger-only`.
 This selects the native SurfaceFlinger target and its dependencies, without
 building system_server, Android images or the complete runtime bundle. It does
 not install or activate the output; verify compatibility and package the changed
@@ -89,7 +89,7 @@ The builder leaves two logical CPUs free and the host Cargo build uses one job.
 To prepare the Pages tree locally after building, without publishing:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- ship prepare
+cargo run --locked -j 1 -p larksdroid-package -- ship prepare
 ```
 
 This writes `dist/pages`. `ship publish` uploads to GitHub and is normally run
@@ -111,19 +111,19 @@ The Android hooks are included by `framework-build --tasks`; rebuild the host
 presenter too. Install a matching instrumented build through the normal workflow
 before collecting a baseline. Source builds and the commands below for reporting
 do not install or restart anything. Enabling tracing for an installed cell needs
-the ordinary Droidloom-only restart; it closes Android application windows.
+the ordinary LarksDroid-only restart; it closes Android application windows.
 
 Enable the presenter's `frames` diagnostic for that run, for example with
-`systemctl --user set-environment DROIDLOOM_TRACE=frames` on the packaged
-user-service setup. Inside Android, set `persist.vendor.droidloom.trace=frames`
-before restarting Droidloom. That persistent property survives a cell restart.
+`systemctl --user set-environment LARKSDROID_TRACE=frames` on the packaged
+user-service setup. Inside Android, set `persist.vendor.larksdroid.trace=frames`
+before restarting LarksDroid. That persistent property survives a cell restart.
 Both are read on the first check and remain fixed for that process; `audit` and
 `input` can be added to either list. After measuring, set the Android property
-to an empty value, run `systemctl --user unset-environment DROIDLOOM_TRACE`, and
-restart Droidloom normally to return to the disabled path. Do not restart the
+to an empty value, run `systemctl --user unset-environment LARKSDROID_TRACE`, and
+restart LarksDroid normally to return to the disabled path. Do not restart the
 desktop session.
 
-Capture Android `logcat -v raw -s DroidloomTiming:I` and the presenter's user
+Capture Android `logcat -v raw -s LarksDroidTiming:I` and the presenter's user
 journal as separate text files under ignored `.work/frame-timing/`. Android
 records use liblog, including SurfaceFlinger whose standard error may be closed;
 host records use standard error. Capture full trace records, not only `timing_`
@@ -131,7 +131,7 @@ lines, so the sequence-gap check can distinguish omitted records. Keep a single
 process incarnation per capture file. Start from a fresh process or clear capture
 boundaries; avoid historic journal records and startup events. Record the exact
 build, app, window sizes, refresh rate and workload in the report label.
-Check process IDs at both capture boundaries. If Droidloom restarts, start new
+Check process IDs at both capture boundaries. If LarksDroid restarts, start new
 files and reattach both collectors; a host journal filter for the old PID and an
 Android logcat connection to the old cell can silently miss the replacement run.
 
@@ -161,11 +161,11 @@ For the bufferless bootstrap path, `bootstrap_state` includes the fence-only
 Composer request and `bootstrap_queue` measures display-surface advancement;
 no `bootstrap_dequeue` occurs.
 HWC preparation, presentation and release timers remain. Set
-`persist.vendor.droidloom.bootstrap_bufferless=false`
-inside Android and restart Droidloom to restore the buffer-backed path, then
+`persist.vendor.larksdroid.bootstrap_bufferless=false`
+inside Android and restart LarksDroid to restore the buffer-backed path, then
 restore `true` after comparison. Keep each switch outside the measured interval and allow the workload
 to settle; retain the full trace for loss checks. The focused regression test is
-`cargo test --locked -j 1 -p droidloom-update --test bufferless_bootstrap`; it
+`cargo test --locked -j 1 -p larksdroid-update --test bufferless_bootstrap`; it
 compiles the patch's real completion methods with isolated framework substitutes
 and checks fence retention, FD ownership and fallback. A matched Android build
 and real application validation remain necessary.
@@ -197,8 +197,8 @@ inspect multiple runs. Keep thermal and background-load differences in mind.
 Summarize the captured files, then compare the same workload on a later build:
 
 ```console
-cargo run --locked -j 1 -p droidloom-frame-timing -- summarize .work/frame-timing/android.log .work/frame-timing/presenter.log --label "baseline BUILD_ID; APP; workload; SIZE; HZ" --output .work/frame-timing/baseline.json
-cargo run --locked -j 1 -p droidloom-frame-timing -- compare .work/frame-timing/baseline.json .work/frame-timing/candidate.json
+cargo run --locked -j 1 -p larksdroid-frame-timing -- summarize .work/frame-timing/android.log .work/frame-timing/presenter.log --label "baseline BUILD_ID; APP; workload; SIZE; HZ" --output .work/frame-timing/baseline.json
+cargo run --locked -j 1 -p larksdroid-frame-timing -- compare .work/frame-timing/baseline.json .work/frame-timing/candidate.json
 ```
 
 Reports include sample count, mean, p50, p95, p99 and maximum for elapsed and
@@ -229,9 +229,9 @@ Build the read-only counter tool without changing the Android image or enabling
 frame tracing:
 
 ```console
-cargo build --locked -j 1 -p droidloom-frame-timing --bin droidloom-gpu-usage
-target/debug/droidloom-gpu-usage probe --output .work/gpu-probe.json
-target/debug/droidloom-gpu-usage capture --process SurfaceFlinger=HOST_PID --process Presenter=HOST_PID --process Game=HOST_PID --seconds 60 --interval-ms 500 --label "BUILD; APP; workload; SIZE; HZ" --output .work/gpu-capture
+cargo build --locked -j 1 -p larksdroid-frame-timing --bin larksdroid-gpu-usage
+target/debug/larksdroid-gpu-usage probe --output .work/gpu-probe.json
+target/debug/larksdroid-gpu-usage capture --process SurfaceFlinger=HOST_PID --process Presenter=HOST_PID --process Game=HOST_PID --seconds 60 --interval-ms 500 --label "BUILD; APP; workload; SIZE; HZ" --output .work/gpu-capture
 ```
 
 Use distinct live host PIDs from `probe`, including app rendering subprocesses.
@@ -259,7 +259,7 @@ divided by observed wall time and the reported engine capacity (default one).
 They are not shader occupancy, power, queue delay or input latency. Do not sum
 clients or different engines into a total GPU percentage: their accounting can
 overlap. Frequency and other GPU clients can affect comparisons. A compositor
-client covers the whole desktop, so its activity alone is not Droidloom overhead.
+client covers the whole desktop, so its activity alone is not LarksDroid overhead.
 
 Missing or unsupported engine counters are unavailable, not zero. Cycles-only
 drivers remain visible but are not converted to nanoseconds. The report exposes
@@ -273,8 +273,8 @@ repeat active and idle scenarios before claiming a GPU improvement.
 
 ## Startup timing
 
-A start is measured from `systemctl --user start droidloom.service` until
-Android's `sys.boot_completed` is 1. Stop Droidloom fully and let the device
+A start is measured from `systemctl --user start larksdroid.service` until
+Android's `sys.boot_completed` is 1. Stop LarksDroid fully and let the device
 settle for a few seconds before each run. Runs vary by about half a second, so
 compare three of each. Use `CLOCK_MONOTONIC` for every source so that they line
 up: `logcat -v monotonic`, `perf record -k CLOCK_MONOTONIC` and the host's
@@ -302,7 +302,7 @@ Where the time goes, from coarse to fine:
   CPU-bound or a chain of waits.
 
 On aston, the start is a chain of waits; the CPU is about a third busy. In
-order: the user unit and droidloomd, host network setup, Android init's early
+order: the user unit and larksdroidd, host network setup, Android init's early
 services (aconfigd, apexd, odsign, bpfloader), zygote preload, system_server's
 services, then persistent apps and home.
 
@@ -337,8 +337,8 @@ build. Internet access is required for the initial container and pinned inputs.
 ## 2. Get the source
 
 ```console
-git clone https://github.com/denialwm/droidloom.git
-cd droidloom
+git clone https://github.com/Reixo0/larks-droid.git
+cd larksdroid
 ```
 
 For a published preview, check out its corresponding source tag or commit before
@@ -348,7 +348,7 @@ version and release are defined in `packaging/arch/version.json`.
 ## 3. Build binaries and packages together
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build
+cargo run --locked -j 1 -p larksdroid-package -- build
 ```
 
 Run as your ordinary user, without sudo. The Rust tool performs compilation and
@@ -359,14 +359,14 @@ and in PKGBUILD functions.
 The builder limits jobs to the available logical CPU count minus two. To limit compilation further:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build --jobs 4
+cargo run --locked -j 1 -p larksdroid-package -- build --jobs 4
 ```
 
 Container CPU pinning is opt-in, so the default build works without rootless
 `cpuset` delegation. To restrict the container to a CPU subset as well:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build --cpuset
+cargo run --locked -j 1 -p larksdroid-package -- build --cpuset
 ```
 
 This requires the host to delegate the `cpuset` controller to rootless Podman.
@@ -378,22 +378,22 @@ pass an ARM64 root filesystem that has the libraries, headers and pkg-config
 files the host programs link against:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build --architecture aarch64 \
+cargo run --locked -j 1 -p larksdroid-package -- build --architecture aarch64 \
   --sysroot /absolute/path/to/sysroot
 ```
 
 The sysroot is mounted read-only into the container. The Android image is built
-as `droidloom_arm64`, from the same pinned inputs the phone builds use.
+as `larksdroid_arm64`, from the same pinned inputs the phone builds use.
 `--component` and `--native-bridge-source` apply to x86_64 builds.
 
 Outputs are written to `dist/arch/<version-release>/<architecture>/`. For
 revision 0.1.0-7:
 
 ```text
-dist/arch/0.1.0-7/x86_64/droidloom-runtime-0.1.0-7-x86_64.pkg.tar.zst
-dist/arch/0.1.0-7/x86_64/droidloom-image-0.1.0-7-x86_64.pkg.tar.zst
-dist/arch/0.1.0-7/aarch64/droidloom-runtime-0.1.0-7-aarch64.pkg.tar.zst
-dist/arch/0.1.0-7/aarch64/droidloom-image-0.1.0-7-aarch64.pkg.tar.zst
+dist/arch/0.1.0-7/x86_64/larksdroid-runtime-0.1.0-7-x86_64.pkg.tar.zst
+dist/arch/0.1.0-7/x86_64/larksdroid-image-0.1.0-7-x86_64.pkg.tar.zst
+dist/arch/0.1.0-7/aarch64/larksdroid-runtime-0.1.0-7-aarch64.pkg.tar.zst
+dist/arch/0.1.0-7/aarch64/larksdroid-image-0.1.0-7-aarch64.pkg.tar.zst
 ```
 
 The command prints the exact installation command when finished. Install both
@@ -411,12 +411,12 @@ matches the repository URL in that lock and whose history contains the pinned co
 Commits on top of that base and uncommitted edits are both supported:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build --jobs 8 \
+cargo run --locked -j 1 -p larksdroid-package -- build --jobs 8 \
   --native-bridge-source /absolute/path/to/digitalis
 ```
 
 The checkout is mounted read-only and copied into the generated AOSP workspace.
-The installed `/system/etc/droidloom-native-bridge.json` records its base, actual
+The installed `/system/etc/larksdroid-native-bridge.json` records its base, actual
 commit and hashes of all working source files. Keep any unpublished development
 edits needed to reproduce such a package. Omit the option for the locked Teto
 source. Existing caches with an old origin URL, an older revision, or
@@ -425,8 +425,8 @@ them. Use a fresh build workspace when switching to the new pin. For an existing
 development clone, preserve the DigitalisX64 remote as `upstream`, set `origin`
 to the lock's Teto URL, and fetch the pinned commit before building.
 
-Teto's `droidloom` branch includes `android-mmap-noreserve`,
-enabled by Droidloom's `ro.berberis.flags`.
+Teto's `larksdroid` branch includes `android-mmap-noreserve`,
+enabled by LarksDroid's `ro.berberis.flags`.
 It gives private anonymous guest mappings Android's expected
 overcommit behavior without modifying the desktop's global memory policy. Strict
 host overcommit policy still applies. The pin adds branding, licensing documents
@@ -440,7 +440,7 @@ Digitalis/AOSP Berberis; upstream history and notices remain intact. Existing
 
 ### Translation stress and performance benchmarks
 
-`droidloom-translation-bench` is a Rust command-line runner for Digitalis's
+`larksdroid-translation-bench` is a Rust command-line runner for Digitalis's
 existing `berberis_arm64_host_tests`. Run it on an **x86_64 Linux host** as an
 ordinary user. It does not install packages, start Android or restart a session.
 An ARM64 phone runs ARM64 natively and cannot measure this translation path.
@@ -450,8 +450,8 @@ Before measuring a translator edit, rebuild **the host test binary**, not just
 already prepared Android build environment, use the updater's focused target:
 
 ```console
-DROIDLOOM_NATIVE_BRIDGE_SOURCE=/absolute/path/to/digitalis \
-  cargo run --locked -j 1 -p droidloom-update -- \
+LARKSDROID_NATIVE_BRIDGE_SOURCE=/absolute/path/to/digitalis \
+  cargo run --locked -j 1 -p larksdroid-update -- \
   native-bridge-build --work /absolute/path/to/prepared-build --tests
 ```
 
@@ -466,11 +466,11 @@ also retains the benchmark source and writes `inputs.json` before testing;
 only `result.json` denotes a completed run. Avoid concurrent builds anyway,
 because their CPU and memory traffic can distort the measurements.
 
-From the Droidloom checkout, save a baseline (choose an available, idle logical
+From the LarksDroid checkout, save a baseline (choose an available, idle logical
 CPU and keep it the same for subsequent runs):
 
 ```console
-cargo run --locked -j 1 -p droidloom-translation-bench -- run \
+cargo run --locked -j 1 -p larksdroid-translation-bench -- run \
   --cpu 6 --label before --output .work/translation/bench-before
 ```
 
@@ -479,7 +479,7 @@ test executable and `.work/translation/digitalis` benchmark source. Override
 `--binary` and `--benchmark-source` for another build. The supplied benchmark
 source must be the file used to build that binary; hashing it cannot prove that
 a stale executable was rebuilt. Optional `--build-manifest` records the same
-build's `target/product/droidloom_x86_64/droidloom-native-bridge-source.json`.
+build's `target/product/larksdroid_x86_64/larksdroid-native-bridge-source.json`.
 The executable hash identifies exactly what ran; the optional manifest is
 supporting provenance, not independently verified linkage to that executable.
 
@@ -517,15 +517,15 @@ ambient `BERBERIS_*`, tracing and dynamic-loader overrides are removed.
 The workload uses one logical CPU, leaving at least two physical cores outside
 its affinity on this eight-core development host. To pin the runner's own
 snapshotting/reporting work as well, first build it with
-`cargo build --locked -j 1 -p droidloom-translation-bench`, then invoke
-`taskset --cpu-list 6 target/debug/droidloom-translation-bench run --cpu 6 ...`.
+`cargo build --locked -j 1 -p larksdroid-translation-bench`, then invoke
+`taskset --cpu-list 6 target/debug/larksdroid-translation-bench run --cpu 6 ...`.
 
 After changing and rebuilding Digitalis, repeat with a fresh output directory:
 
 ```console
-cargo run --locked -j 1 -p droidloom-translation-bench -- run \
+cargo run --locked -j 1 -p larksdroid-translation-bench -- run \
   --cpu 6 --label after --output .work/translation/bench-after
-cargo run --locked -j 1 -p droidloom-translation-bench -- compare \
+cargo run --locked -j 1 -p larksdroid-translation-bench -- compare \
   .work/translation/bench-before/result.json \
   .work/translation/bench-after/result.json --fail-on-regression
 ```
@@ -574,13 +574,13 @@ on Arch). Integration tests also need `pipewire`, `wireplumber`, `pw-cli`, `pw-l
 temporary storage; they do not change the user's audio session or record a mic.
 
 ```console
-cargo test --locked -j 1 -p droidloom-audio -p droidloom-audio-client -p droidloom-audio-protocol
-cargo run --locked -j 1 -p droidloom-update -- -j 1 audio-build --work .work/arch/build
+cargo test --locked -j 1 -p larksdroid-audio -p larksdroid-audio-client -p larksdroid-audio-protocol
+cargo run --locked -j 1 -p larksdroid-update -- -j 1 audio-build --work .work/arch/build
 ```
 
 `audio-build` reuses a prepared package workspace, compiles the audio APEX and
 `libaudiobase.so`, restores its checked source projections, and does not install
-or restart services. Use `--product droidloom_arm64` for the ARM64 audio components.
+or restart services. Use `--product larksdroid_arm64` for the ARM64 audio components.
 It leaves an existing translator development snapshot and its recorded artifact
 provenance unchanged. Physical
 audio and Android app validation are additional checks; see the
@@ -589,7 +589,7 @@ audio and Android app validation are additional checks; see the
 ## 4. Exercise package installation
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- check --packages dist/arch/0.1.0-7/x86_64
+cargo run --locked -j 1 -p larksdroid-package -- check --packages dist/arch/0.1.0-7/x86_64
 ```
 
 Use your build's output directory if its version differs. This runs actual pacman
@@ -612,13 +612,13 @@ For a change confined to host components, increase the release in
 Android again:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build --component droidloom-supervisor
+cargo run --locked -j 1 -p larksdroid-package -- build --component larksdroid-supervisor
 ```
 
 This compiles the selected Cargo package and its Rust dependencies. Selecting
-`droidloom-supervisor` updates `droidloomctl`, `droidloomd` and the supervisor
-together. Other supported components are `droidloom-wayland`,
-`droidloom-applications`, `droidloom-doctor`, and `droidloom-package-support`.
+`larksdroid-supervisor` updates `larksdroidctl`, `larksdroidd` and the supervisor
+together. Other supported components are `larksdroid-wayland`,
+`larksdroid-applications`, `larksdroid-doctor`, and `larksdroid-package-support`.
 Repeat `--component` to select more than one. Without it, the command builds
 the complete runtime and Android components as before.
 
@@ -662,14 +662,14 @@ content/metadata change fails the build. A full package build is required.
 
 ## Automatic app compilation
 
-Droidloom requests ART's `speed` compiler filter for normal installs, updates,
+LarksDroid requests ART's `speed` compiler filter for normal installs, updates,
 fast installs and bulk restores. This policy lives in
-`android/framework/droidloom-window-policy/droidloom-framework.rc` and uses
+`android/framework/larksdroid-window-policy/larksdroid-framework.rc` and uses
 PackageManager's shared installation path, covering app stores, APK sideloads
 and ADB installs. It compiles eligible Java/Kotlin app code for the guest ABI
 without waiting for a usage profile. Existing native libraries are unchanged.
 
-After each Android cell boot, `droidloom-app-optimize` runs a background-priority
+After each Android cell boot, `larksdroid-app-optimize` runs a background-priority
 catch-up pass over installed apps, including preloaded apps. It does not depend
 on Android's phone-style screen-idle job, which a host-managed desktop may never
 satisfy. Valid compiled artifacts are reused: the command uses neither `-f` nor
@@ -685,13 +685,13 @@ splits; it does not force compilation of dynamically downloaded secondary DEX.
 
 Inside Android, inspect `getprop pm.dexopt.install` and
 `cmd package art dump PACKAGE`. After the next cell start,
-`getprop init.svc.droidloom-app-optimize` reports `running` during catch-up and
+`getprop init.svc.larksdroid-app-optimize` reports `running` during catch-up and
 `stopped` once the one-shot service exits; its exit status is recorded by init.
 A stopped service alone does not prove every package compiled successfully.
 
 ## Optional Google apps
 
-`droidloom-gapps` builds an optional add-on from a **locally supplied LiteGapps
+`larksdroid-gapps` builds an optional add-on from a **locally supplied LiteGapps
 regular lite archive for Android 17/API 37**. The guest architecture comes from
 the APK payload and base build properties, independently of the build host.
 Both raw ext4 developer partitions and the standard desktop EROFS partitions
@@ -709,8 +709,8 @@ Android ownership and security attributes without administrator access.
 Inspect the selected archive, then pass its reviewed SHA-256 to the builder:
 
 ```console
-cargo run --locked -j 1 -p droidloom-gapps -- inspect /path/to/LiteGapps-arm64-17.0.zip
-cargo run --locked -j 1 -p droidloom-gapps -- build \
+cargo run --locked -j 1 -p larksdroid-gapps -- inspect /path/to/LiteGapps-arm64-17.0.zip
+cargo run --locked -j 1 -p larksdroid-gapps -- build \
   --archive /path/to/LiteGapps-arm64-17.0.zip --sha256 <archive-sha256> \
   --base /path/to/active-image-set --output .work/gapps-arm64 \
   --aapt2 /path/to/aapt2 --apksigner /path/to/apksigner
@@ -718,7 +718,7 @@ cargo run --locked -j 1 -p droidloom-gapps -- build \
 
 `--base` contains `images/system.img`, `images/system_ext.img` and
 `images/product.img`. Use the actual activated images, including previous
-Droidloom derivations. `--system-ext /path/to/system_ext.img` selects a separately
+LarksDroid derivations. `--system-ext /path/to/system_ext.img` selects a separately
 derived input without modifying the base directory. APK signatures, package IDs,
 SDK and native ABI are checked. The importer does not execute upstream installer
 scripts or resign APKs. A supplied archive checksum establishes input identity;
@@ -728,9 +728,9 @@ For x86_64, an Android 17 ARM64 archive can supply the Java-only Services
 Framework and Android 17 configuration when native Play APKs are provided:
 
 ```console
-cargo run --locked -j 1 -p droidloom-gapps -- build \
+cargo run --locked -j 1 -p larksdroid-gapps -- build \
   --archive /path/to/LiteGapps-arm64-17.0.zip --sha256 <archive-sha256> \
-  --base /usr/lib/droidloom/images --output .work/gapps-x86_64 \
+  --base /usr/lib/larksdroid/images --output .work/gapps-x86_64 \
   --play-services-apk /path/to/x86_64/GmsCore.apk \
   --play-store-apk /path/to/x86_64/Phonesky.apk \
   --aapt2 /path/to/aapt2 --apksigner /path/to/apksigner
@@ -780,30 +780,30 @@ does not publish the destination. Keep images, APKs and packages outside Git.
 For a separately maintained ARM developer runtime:
 
 ```console
-cargo run --locked -j 1 -p droidloom-gapps -- package \
+cargo run --locked -j 1 -p larksdroid-gapps -- package \
   --addon .work/gapps-arm64 --version 4.9.20260513 --standalone \
-  --output dist/droidloom-gapps-4.9.20260513-1-aarch64.pkg.tar.zst
+  --output dist/larksdroid-gapps-4.9.20260513-1-aarch64.pkg.tar.zst
 ```
 
 For pacman-managed deployments, leave out `--standalone`: the package then
-depends on `droidloom-runtime` and `droidloom-image`, of any release, and
+depends on `larksdroid-runtime` and `larksdroid-image`, of any release, and
 includes the lifecycle hook. It is bound to the pinned Android base images,
 which the supervisor checks by hash at each start, so it needs packing again
 only when that base moves.
-Standalone packages require manually stopping Droidloom before every install,
+Standalone packages require manually stopping LarksDroid before every install,
 upgrade or removal. They contain images and notices, not an updated supervisor.
 
 The runtime must include `gapps_dir` support before activation. Install the
 package with pacman only when ready; administrator access is needed to write
-the package-owned directory and update the package database. While Droidloom is
-stopped, add `"gapps_dir": "/usr/lib/droidloom/addons/gapps"` to its root-owned
+the package-owned directory and update the package database. While LarksDroid is
+stopped, add `"gapps_dir": "/usr/lib/larksdroid/addons/gapps"` to its root-owned
 cell specification. Package installation alone does not activate Google apps
 on an installation that is already set up. The first setup selects an installed
 add-on by itself while Android has never booted on the storage, so installing
 the package before that setup is all a new installation needs.
 The supervisor verifies root ownership and every base/output hash before boot,
 hashing an image again only after it changed since it last matched
-(`/var/cache/droidloom/gapps-verified.json`).
+(`/var/cache/larksdroid/gapps-verified.json`).
 An incompatible or missing selected add-on fails startup without falling back.
 
 **First activation requires fresh Android data.** Configure a separately
@@ -812,7 +812,7 @@ GApps before the installation's first Android boot. Existing data is never wiped
 The runtime records Google-app selection and signers in the cell's data directory;
 updates with the same selection/signers refresh only Google parser caches.
 Changing selection or signers requires fresh data or a separately validated
-migration. To disable GApps, stop Droidloom, remove `gapps_dir` and select fresh
+migration. To disable GApps, stop LarksDroid, remove `gapps_dir` and select fresh
 data or restore a pre-GApps backup. Merely removing the package cannot undo
 Google updates and account state in `/data`; startup rejects that mixed state.
 
@@ -833,10 +833,10 @@ ready for use. Google certification and redistribution rights are separate from
 successful image assembly; see [third-party scope](../THIRD_PARTY.md).
 
 Play Store also filters its catalog using Android's reported capabilities.
-The vendor product declares touch and distinct multitouch provided by Droidloom's
+The vendor product declares touch and distinct multitouch provided by LarksDroid's
 native InputFlinger path, which preserves independent contact IDs in Android MotionEvents.
 The framework includes that routed input when computing display
-configuration, since physical input devices remain private to Denial. The Mesa
+configuration, since physical input devices remain private to Larks. The Mesa
 products advertise OpenGL ES 3.2 (`ro.opengles.version=196610`), matching the
 verified Moto and x86_64 AMD rendering paths. Both window orientations are
 declared for freeform Android tasks. When validating another graphics backend, compare
@@ -857,7 +857,7 @@ and `libinputflinger.so` together.
 
 From inside the Android cell, `cmd package list features` should include the
 touch features and a nonzero `reqGlEsVersion`; `cmd activity get-config` should
-report `finger` for a touch-enabled Droidloom product. A feature XML alone does
+report `finger` for a touch-enabled LarksDroid product. A feature XML alone does
 not correct the display's input configuration. After updating these boot-time
 capabilities, restart the cell and refresh Play Store's cache. Successful account
 sign-in does not guarantee that Google has refreshed its device profile or that
@@ -893,7 +893,7 @@ Settings button in that case; Settings has the required permission. A hung
 shell command does not establish that the cache was cleared.
 
 On the OnePlus Pad 4, Endfield 1.5.3 required
-`android.hardware.vulkan.version`, which Droidloom originally omitted. After
+`android.hardware.vulkan.version`, which LarksDroid originally omitted. After
 deploying the detected Vulkan capabilities, Android reported version `4210688`
 (Vulkan 1.4) and hardware level `1`, but Play still reported incompatibility.
 Clearing the Store cache from 12.05 MB to zero through Settings, force-stopping
@@ -927,7 +927,7 @@ game started. To apply it from an Android shell, restart only the game:
 /system/bin/cmd activity start --user 0 -n com.gryphline.endfield.gp/com.u8.sdk.U8UnityContext --es unity -force-gfx-direct
 ```
 
-The extra is a per-launch argument and is not persisted by Droidloom's normal
+The extra is a per-launch argument and is not persisted by LarksDroid's normal
 launcher. No game data reset, APK patch or cell restart was needed for that
 workaround. Single-threaded rendering may affect performance. Initially it
 passed startup but did not fix gameplay loading: loading the saved server's
@@ -946,7 +946,7 @@ The original game tombstone places the failure in
 while building its report, producing a secondary `SIGSEGV`.
 
 Function-entry probes subsequently measured `worker_count=0` in
-`QueryResultWrapper.Wrapper`, followed by repeated empty-list growth. Droidloom's
+`QueryResultWrapper.Wrapper`, followed by repeated empty-list growth. LarksDroid's
 synthetic `/sys` omitted `/sys/devices/system/cpu/{possible,present,online}`.
 Bionic's `get_nprocs`/`get_nprocs_conf` therefore returned their fallback of one
 CPU despite an eight-core affinity mask. Unity also reads per-CPU capacity and
@@ -955,7 +955,7 @@ maximum-frequency attributes when classifying workers.
 The supervisor now projects those discovery masks, `cpuN/cpu_capacity`, and
 `cpuN/cpufreq/cpuinfo_max_freq` as individual read-only binds. It exposes no CPU
 hotplug, frequency-control or uevent files. Activate the matched supervisor tools
-with a Droidloom-only restart. Verify `getconf _NPROCESSORS_ONLN` and
+with a LarksDroid-only restart. Verify `getconf _NPROCESSORS_ONLN` and
 `getconf _NPROCESSORS_CONF` inside Android against the host CPU masks.
 On the Pad 4 both now return 8. With the existing rendering argument retained,
 Endfield created three job workers; all 198 gameplay queries in the bounded
@@ -968,14 +968,14 @@ kernel settings were changed.
 
 An earlier reproduction also exposed a separate whole-desktop GPU stall after
 the game crashed. Logs recorded a GMU timeout and GPU translation fault;
-Denial and SurfaceFlinger then waited indefinitely on GPU fences. The GPU
+Larks and SurfaceFlinger then waited indefinitely on GPU fences. The GPU
 recovery worker and fault-capture IRQ stacks suggest a recovery lock cycle.
 That freeze preceded the four-worker override test and temporary CPU projection,
 so those attempts were not valid behavioral tests. Logs were saved, the user
 restarted the tablet, and the successful CPU fix validation used the healthy
 new boot. No GPU recovery fix has been applied in this change.
 Evidence is in the Pad 4 workspace under
-`out/droidloom-optimization-20261014/allocation-trace.jsonl`,
+`out/larksdroid-optimization-20261014/allocation-trace.jsonl`,
 `allocation-failure-excerpt.log`, and `tomb_1792000119393.txt`.
 
 A temporary `-force-gles30` launch instead showed

@@ -1,6 +1,6 @@
 # Architecture
 
-Droidloom runs one Android userspace per configured Linux user. Android supplies
+LarksDroid runs one Android userspace per configured Linux user. Android supplies
 Bionic, ART, Binder, Zygote and system_server. The privileged supervisor creates
 namespaces, image mounts and networking; the desktop presenter and app catalog
 run as the desktop user. This is shared-kernel isolation, not a VM.
@@ -30,8 +30,8 @@ Launching uses an already-running cell. See [desktop integration](desktop-integr
 
 ## Build and source boundaries
 
-`droidloom-package` runs the Rust builder in rootless Arch Podman and produces
-runtime and image packages. `droidloom-update` owns source preparation, modified
+`larksdroid-package` runs the Rust builder in rootless Arch Podman and produces
+runtime and image packages. `larksdroid-update` owns source preparation, modified
 Android builds, host compilation and assembly, plus a separate developer installer.
 
 The build reuses pinned Android base partitions and rebuilds modified components.
@@ -39,10 +39,10 @@ Source locks live in `android/manifest/`; modules are declared in `Android.bp`
 and Android product files. Unified packaging currently targets x86_64; specialist
 ARM64 workflows remain in `tools/`.
 
-- `runtime/droidloom-supervisor`: privileged lifecycle, control protocol and CLI.
-- `runtime/droidloom-applications`: desktop launcher catalog.
-- `runtime/droidloom-package-support`: first-user setup and package lifecycle.
-- `graphics/droidloom-wayland`: windows, input and desktop integration.
+- `runtime/larksdroid-supervisor`: privileged lifecycle, control protocol and CLI.
+- `runtime/larksdroid-applications`: desktop launcher catalog.
+- `runtime/larksdroid-package-support`: first-user setup and package lifecycle.
+- `graphics/larksdroid-wayland`: windows, input and desktop integration.
 - `graphics/`: Composer, private transport and synchronization libraries.
 - `android/framework/`: framework API adapters, native transport, IME and minimal system apps.
 - `android/device/`: product configuration, overlays and image contents.
@@ -99,18 +99,18 @@ The presenter retires shared-display contacts, mouse-as-touch ownership and
 deferred clipboard touches on task unmap/removal, route replacement, seat or
 touch-capability removal and disconnect. Display-off and invalid input also
 clear contact bookkeeping. Compositor cancellation must reach the client even
-after its last touch frame was delivered; Denial retains the client grab for
+after its last touch frame was delivered; Larks retains the client grab for
 that retirement. Completed-frame, cross-task and rejected-cancellation paths
 have executable regressions. These contracts do not establish physical device
 or application-level delivery qualification.
 
-## Wayland and Denial
+## Wayland and Larks
 
 The presenter requires `xdg-shell`, `linux-dmabuf` v4 feedback and
 `linux-drm-syncobj` synchronization. Each task has a bounded, generation-scoped
 target pool for composition fallback. The default task path first resolves
 SurfaceFlinger's ordinary layer occlusion and output geometry, then exports
-eligible original Android buffers as synchronized Wayland subsurfaces. Denial
+eligible original Android buffers as synchronized Wayland subsurfaces. Larks
 samples those buffers in its desktop composition, removing the intermediate
 SurfaceFlinger task render. This policy applies to every task and supports
 multiple layers; it never checks application names.
@@ -160,7 +160,7 @@ to preserve ordering across both sockets. The stream bounds scenes to 64 layers
 and caches to 128 source allocations per task.
 
 The duplicate headless bootstrap draw is also disabled by default; its HWC
-scheduling remains active. `persist.vendor.droidloom.elide_bootstrap=false`
+scheduling remains active. `persist.vendor.larksdroid.elide_bootstrap=false`
 restores that draw for comparison.
 
 The same invisible output can also complete without acquiring or submitting a
@@ -174,16 +174,16 @@ and retains HWC validation, presentation, power-hint fences and layer release
 processing. Prediction and
 already-dequeued targets retain buffer-backed completion. Ordinary displays and
 capture outputs do not select this path. Set
-`persist.vendor.droidloom.bootstrap_bufferless=false` to restore the bootstrap's
+`persist.vendor.larksdroid.bootstrap_bufferless=false` to restore the bootstrap's
 buffer round trips without enabling its duplicate GPU draw. Fence handoff failure selects the
 buffer-backed path. The private bridge is version 4; SurfaceFlinger and Composer
 must be updated together.
 
-`persist.vendor.droidloom.direct_layers=false` selects composition fallback for
+`persist.vendor.larksdroid.direct_layers=false` selects composition fallback for
 all tasks. Missing host alpha-modifier support also selects fallback. Existing
 host targets remain subject to the original configure and release rules.
 SurfaceFlinger reads these switches once, at its first frame; a change takes a
-Droidloom restart.
+LarksDroid restart.
 
 Opaque coverage belongs to each rendered frame, independently of its ARGB
 allocation format. SurfaceFlinger's normal task output now includes an opaque
@@ -254,9 +254,9 @@ clipboard ordering without checking sockets and GPU timelines 250 times per
 second on a still screen.
 
 Diagnostics are off by default. Each process reads them once, when it first
-checks: `DROIDLOOM_TRACE` in the host environment and
-`persist.vendor.droidloom.trace` inside Android, each a comma-separated list of
-`frames`, `audit` and `input`. A change takes a Droidloom restart. Without them
+checks: `LARKSDROID_TRACE` in the host environment and
+`persist.vendor.larksdroid.trace` inside Android, each a comma-separated list of
+`frames`, `audit` and `input`. A change takes a LarksDroid restart. Without them
 a check costs one load of a constant, and no diagnostic state is kept.
 
 `audit` logs aggregates at most once a second: the presenter's
@@ -268,7 +268,7 @@ compositor retains the current image. No input or application content is
 logged.
 
 `frames` enables correlated per-frame records in both the
-Android Composer service and `droidloom-wayland`. Every eighth task-local frame
+Android Composer service and `larksdroid-wayland`. Every eighth task-local frame
 is sampled with its existing object/frame/buffer IDs; no wire protocol or
 release policy changes. The SurfaceFlinger broker additionally records its
 display ID, which the `android_submit` record maps to the same host object.
@@ -319,8 +319,8 @@ Nested stages overlap, so their durations must not be added to the composite
 total. See [frame-stage measurement](BUILDING.md#frame-stage-timing-baselines)
 for capture, interpretation and comparison.
 
-Denial handles Droidloom windows through ordinary Wayland focus, input, tiling
-and resize paths. No Droidloom compositor plugin or alternate window role is
+Larks handles LarksDroid windows through ordinary Wayland focus, input, tiling
+and resize paths. No LarksDroid compositor plugin or alternate window role is
 required. Mobile integrations use the same surfaces and seat; the optional
 [keyboard-dismissal extension](contracts/text-input-v1.md) provides feedback to
 Android without changing ordinary text-input semantics.
@@ -329,7 +329,7 @@ The user service starts Android after presenter readiness and stops the cell
 when the presenter stops. See [security requirements](threat-model-v2.md) for
 the shared-kernel trust boundary.
 
-Droidloom retains each direct task's CompositionEngine, capture output, and
+LarksDroid retains each direct task's CompositionEngine, capture output, and
 LayerFE identities across buffer-only frames. A target rotation swaps the
 render surface's buffer; changes to size, crop, layer stack or pacesetter
 recreate the output. Layer membership changes and interrupted submissions
@@ -357,7 +357,7 @@ reannounces the existing Android display configuration, so SurfaceFlinger
 reloads its cached mode period. Disabled clocks remain disabled.
 
 The same output picks the task's density. The presenter reads
-`$XDG_CONFIG_HOME/droidloom/density-v1.json`, which gives dots per inch per unit
+`$XDG_CONFIG_HOME/larksdroid/density-v1.json`, which gives dots per inch per unit
 of output scale: `dpiPerScale` for every output and `outputs` by connector name
 for one. A task on an output of scale 1.5 with 230 per scale gets 345 dpi, so
 its contents keep their logical size on every screen. The private protocol
@@ -374,29 +374,29 @@ sends, on the bootstrap display's object, the density it expects for the next
 window: that of the task last given one, or of the largest output while no
 window is open. Composer queues it as task command 7, which names no task, and
 keeps it for a restarted framework; the framework creates application tasks
-with it (`Task.Builder` hunk of `0005-droidloom-authoritative-tasks.patch`). A
+with it (`Task.Builder` hunk of `0005-larksdroid-authoritative-tasks.patch`). A
 window that opens on an output of another density still relaunches once.
 
 ### Vsync
 
-With Denial's frame timeline, Android has no clock of its own. The presenter
+With Larks's frame timeline, Android has no clock of its own. The presenter
 subscribes to the pacesetter output, the one whose refresh the bootstrap
 display takes, and forwards each grant to Composer (`FrameGrant`, protocol
 1.9). Composer reports the vblank before the grant's latch to SurfaceFlinger
 as a vsync, moved early by SurfaceFlinger's 1 ms phase offset plus a 2 ms
-budget. SurfaceFlinger's predictor fits Denial's phase-locked grid, and its
-frame wakes 2 ms before Denial latches, so it is targeted at that latch.
+budget. SurfaceFlinger's predictor fits Larks's phase-locked grid, and its
+frame wakes 2 ms before Larks latches, so it is targeted at that latch.
 Grants for other periods are not delivered.
 
 Every timeline subscription is armed only while Android draws. After 250 ms
-without a frame the presenter disarms them all at once; Denial, the presenter,
+without a frame the presenter disarms them all at once; Larks, the presenter,
 Composer and SurfaceFlinger then get no wakeups, and SurfaceFlinger keeps its
 learned model. The next frame is committed untargeted at once and arms them
 again. Powering the Android display off also ends its vsync. Without the
 frame timeline global, Composer runs a timer seeded from presentation feedback.
 With the `audit` diagnostic, each second with grants, Composer logs
-`Droidloom vsync audit` (grants delivered as `ticks`, delivery after Denial's
-tick as `wake_late`) and the presenter logs `Droidloom clock audit` (frames,
+`LarksDroid vsync audit` (grants delivered as `ticks`, delivery after Larks's
+tick as `wake_late`) and the presenter logs `LarksDroid clock audit` (frames,
 untargeted frames, frames late for their grant, and how long before the latch
 targeted frames arrived).
 
@@ -582,7 +582,7 @@ commit 100 times. Regressions also cover new tickets on reused allocations,
 geometry changes, solid/buffer transitions, detach/reappearance and failed
 updates. This reduces Wayland protocol and state-processing work; no frame-time
 gain has been measured. Partial-damage transport is deferred for the current
-Denial target, and changed layers retain full-surface damage.
+Larks target, and changed layers retain full-surface damage.
 
 The layer stream advertises optional `ASYNC_STAGE` capability bit 2. Updated
 SurfaceFlinger sends opcode 7 for each layer without waiting for individual
@@ -677,7 +677,7 @@ cover the wire contract, bounded callback tracking, legacy polling suspension an
 pending-resource cleanup. Run the C++ tests with:
 
 ```console
-cargo test --locked -j 1 -p droidloom-update --test release_queue
+cargo test --locked -j 1 -p larksdroid-update --test release_queue
 ```
 
 Rust regressions cover both stage opcodes, descriptor and flag validation,
@@ -695,10 +695,10 @@ Rust 2021 syntax compatibility in the optional Composer key tracing. Device
 latency measurements remain pending.
 
 The Moto ARM64 build was deployed as `fastpath1` at
-`/var/lib/moto70-droidloom/fastpath1`. Activation verified Android boot completion,
+`/var/lib/moto70-larksdroid/fastpath1`. Activation verified Android boot completion,
 the running input bridge, a 14-app catalog, all staged Android files as mounted
 inside the cell, and running presenter/daemon/catalog executable hashes. The
-phone boot ID and Denial PID remained unchanged. GApps, userdata and the existing
+phone boot ID and Larks PID remained unchanged. GApps, userdata and the existing
 private host Mesa configuration were retained. The prior cell configuration and
 service definitions remain available for rollback. Local deployment evidence is
 under `.work/moto-fastpath-deploy/`; this readiness check does not establish
@@ -714,7 +714,7 @@ geometry stability across buffer rotation, and resize/opacity/solid transitions.
 The explicit local benchmark is:
 
 ```console
-cargo test --locked --release -j 1 -p droidloom-denial-ipc benchmark_reused_record_storage -- --ignored --nocapture
+cargo test --locked --release -j 1 -p larksdroid-larks-ipc benchmark_reused_record_storage -- --ignored --nocapture
 ```
 
 Six alternating local trials of 50,000 112-byte socket records measured median
@@ -727,14 +727,14 @@ necessary to validate the deployed behavior.
 ## CPU placement and Android task profiles
 
 The host presenter and Android graphics services are separate scheduling
-boundaries. A placement policy inside Denial affects neither the user-managed
-`droidloom.service` nor the cell owned by the system `droidloomd.service`.
+boundaries. A placement policy inside Larks affects neither the user-managed
+`larksdroid.service` nor the cell owned by the system `larksdroidd.service`.
 Restricting the entire cell to one CPU class would also restrict Android init,
 Zygote, application processes and unrelated services.
 
 ### Implemented policy
 
-`runtime/droidloom-cpu-placement` separates worker roles from Linux topology
+`runtime/larksdroid-cpu-placement` separates worker roles from Linux topology
 discovery and Android controller placement. Roles are declared at process or
 worker creation; there is no thread-name scanner or polling daemon.
 
@@ -748,8 +748,8 @@ The host backend reads `cpu_capacity` for the CPUs allowed at startup. It keeps
 prime cores in the graphics class, respects the inherited domain, and does not
 guess topology from CPU numbers or frequency. Homogeneous domains need no
 partition. Missing topology produces a diagnostic and preserves inherited
-masks; a platform can supply the paired `DROIDLOOM_BIG_CPUS` and
-`DROIDLOOM_LITTLE_CPUS` overrides. `DROIDLOOM_CPU_PLACEMENT=off` disables the
+masks; a platform can supply the paired `LARKSDROID_BIG_CPUS` and
+`LARKSDROID_LITTLE_CPUS` overrides. `LARKSDROID_CPU_PLACEMENT=off` disables the
 capacity partition. No Motorola model, serial, or CPU-number condition is part
 of the runtime policy.
 
@@ -760,7 +760,7 @@ accidentally. The presenter initializes its background notification reactor
 before restoring graphics placement and initializing GBM/EGL. Other owned
 workers declare their role at entry, before spawning dependencies or doing work.
 
-The Android backend in `runtime/droidloom-supervisor/src/cpu_placement.rs`
+The Android backend in `runtime/larksdroid-supervisor/src/cpu_placement.rs`
 prepares private legacy cpuset and blkio subtrees before entering the cgroup
 namespace. Creating a new legacy hierarchy after `CLONE_NEWCGROUP` failed with
 `EPERM` on the tested kernel. The backend mounts each controller in the private
@@ -838,8 +838,8 @@ lowest frequency. On the Moto, Telegram's dropped frames were "slow issue
 draw commands": RenderThread and driver work on CPUs often at 480 MHz. Fixed
 floors of 512 on those threads made it smooth.
 
-`android.hardware.power-service.droidloom` implements Power AIDL V7. The
-host-testable controller in `android/power/droidloom-power` turns sessions into
+`android.hardware.power-service.larksdroid` implements Power AIDL V7. The
+host-testable controller in `android/power/larksdroid-power` turns sessions into
 `sched_util_min` floors, which act only while a thread is runnable:
 
 | Event | Floor |
@@ -849,7 +849,7 @@ host-testable controller in `android/power/droidloom-power` turns sessions into
 | Work under 70% of its target | Decays by 4 units per report |
 | CPU_LOAD_UP / CPU_LOAD_DOWN | Plus or minus 128 |
 | CPU_LOAD_SPIKE | Ceiling for the next work, which is not learned from |
-| User interaction (PowerManager INTERACTION boost) | At least midway between baseline and ceiling, and no decay below that until 1.5 s after the last input, as Denial holds its own floors |
+| User interaction (PowerManager INTERACTION boost) | At least midway between baseline and ceiling, and no decay below that until 1.5 s after the last input, as Larks holds its own floors |
 | No report for 10 target periods (100 ms to 2 s), pause | Removed; the learned floor returns with the next report or hint |
 | POWER_EFFICIENCY, close, thread removed | Removed |
 | Battery saver (LOW_POWER mode) | Capped at the baseline |
@@ -880,12 +880,12 @@ the applied clamps.
 ### Implementation validation on Moto
 
 The final `cpu-placement2` bundle booted Android successfully with all three
-Droidloom host services active. Running executable/APK/JAR hashes matched the
-staged manifest. Denial's PID and the phone's boot ID stayed unchanged. A final
+LarksDroid host services active. Running executable/APK/JAR hashes matched the
+staged manifest. Larks's PID and the phone's boot ID stayed unchanged. A final
 passive snapshot found presenter 3 graphics / 10 background threads,
 SurfaceFlinger 23 / 4, and Composer 9 / 1. Graphics allowed CPUs 3-7 and
 background 0-2; Android init retained 0-7. Both host Gallium and Turnip mapped
-from Droidloom's private prefix. Minimum-priority Mesa workers were SCHED_BATCH,
+from LarksDroid's private prefix. Minimum-priority Mesa workers were SCHED_BATCH,
 nice 19. SystemUI's four bridge workers had nice 10 but retained the observed
 Android-managed 0-7 cpuset limitation described above. Existing timer-slack
 writes still report read-only procfs errors; this does not imply CPU placement
@@ -894,7 +894,7 @@ failed or establish complete support for every task-profile action.
 The focused native tests, Mesa worker test, ARM64/Android builds, APK signer
 verification and disposable controller integration probes passed. The raw logs,
 exact artifact manifest and rollback instructions are retained outside Git at
-`/mnt/development/moto70edge/droidloom-prep/cpu-placement-implementation/`.
+`/mnt/development/moto70edge/larksdroid-prep/cpu-placement-implementation/`.
 No UI test event was generated, and no frame-time gain is claimed from these
 health and affinity checks.
 
@@ -904,10 +904,10 @@ A passive Moto Edge 70 inspection on 2026-09-08 found a concrete integration
 gap. The kernel exposes `cpu` and `cpuset`, but Android's `/dev/cpuctl` and
 `/dev/cpuset` are ordinary tmpfs directories. Their foreground/top-app/background
 subdirectories have no controller files. The private cgroup2 mount is rooted at
-the host's `/system.slice/droidloomd.service`; its available controllers were
+the host's `/system.slice/larksdroidd.service`; its available controllers were
 only `memory pids`, with no CPU or cpuset controller enabled for the cell.
 
-`runtime/droidloom-supervisor/assets/development-cgroups.json` marks the legacy
+`runtime/larksdroid-supervisor/assets/development-cgroups.json` marks the legacy
 CPU, cpuset and blkio controllers optional, and declares only freezer and memory
 in its v2 descriptor. `bind_development_cgroups` in `development.rs` installs
 this descriptor over Android's `system/etc/cgroups.json`. This lets Android
@@ -929,7 +929,7 @@ Profile actions must be audited individually so a placement repair does not
 silently introduce frequency boosts or unrelated resource changes.
 
 The installed Composer init service and repository
-`android/device/droidloom_arm64/droidloom-composer.rc` declare
+`android/device/larksdroid_arm64/larksdroid-composer.rc` declare
 `task_profiles ServiceCapacityLow`. That currently does not enforce little
 placement because the controller is missing. Once capacity groups work, blindly
 mapping `system-background` to little would classify this graphics-critical
@@ -940,20 +940,20 @@ separate its housekeeping work.
 
 | Work | Initial placement and implementation boundary |
 | --- | --- |
-| `droidloom-wayland` event loop, input delivery, DMA-BUF/fence transport, Mesa submission `zfq` and mixed compilation `zcfq` | Big default before GBM/library initialization, with explicit worker exceptions |
+| `larksdroid-wayland` event loop, input delivery, DMA-BUF/fence transport, Mesa submission `zfq` and mixed compilation `zcfq` | Big default before GBM/library initialization, with explicit worker exceptions |
 | Presenter notification bridge, clipboard transfer workers, `dl-frame-log`, Mesa cache-put `zcq` and minimum-priority disk/trace queues | Little at owned worker entry; bounded compatibility handling for Mesa |
 | Presenter async/D-Bus helpers and unidentified threads | Retain big until their full responsibilities are established |
-| Android Composer Binder work, `droidloom-vsync`, `droidloom-denial-events`, SurfaceFlinger listener and `droidloom-sf-task` handlers | Big; they carry timing, buffer and release dependencies, including direct-layer transport |
+| Android Composer Binder work, `larksdroid-vsync`, `larksdroid-larks-events`, SurfaceFlinger listener and `larksdroid-sf-task` handlers | Big; they carry timing, buffer and release dependencies, including direct-layer transport |
 | Composer task-control listener/clients | Keep big initially: configure/registration/activation are visible launch dependencies |
 | Composer `dl-frame-log` | Little |
 | SurfaceFlinger, RenderEngine, scheduler/timing lanes and dependent Mesa rendering/submission workers | Big graphics domain; classify housekeeping separately |
-| Android app UI/RenderThread, input dispatcher and Droidloom input/text bridge | Use Android state/explicit roles with a functioning backend; do not restrict all of system_server or Zygote |
-| `droidloom-applications` launcher/icon catalog | Little; reconciliation runs on events and recovery |
-| `droidloomd` management work | Medium initially; little is possible only after restoring the original domain before cell/helper launch |
+| Android app UI/RenderThread, input dispatcher and LarksDroid input/text bridge | Use Android state/explicit roles with a functioning backend; do not restrict all of system_server or Zygote |
+| `larksdroid-applications` launcher/icon catalog | Little; reconciliation runs on events and recovery |
+| `larksdroidd` management work | Medium initially; little is possible only after restoring the original domain before cell/helper launch |
 | Other Android apps/services, mixed ART worker pools and unknown workers | Keep Android's state-aware policy; no blanket little classification from daemon/JIT/GC names |
 
 The host clipboard code has four unnamed `std::thread::spawn` sites in
-`graphics/droidloom-wayland/src/clipboard/mod.rs` (native receive, Android
+`graphics/larksdroid-wayland/src/clipboard/mod.rs` (native receive, Android
 receive, Android send and offer writing). Add explicit role/name registration
 there before treating the identically named live threads as proven clipboard
 workers. Notification and frame-log workers are already named. Java workers
@@ -964,7 +964,7 @@ There is also a priority-inheritance concern distinct from placement:
 SurfaceFlinger's live `surfacefl:zcq0` cache-put worker had `SCHED_FIFO` priority
 2, as did rendering workers. The disk and trace queues had `SCHED_BATCH`, nice
 19. Thus neither ordinary nice 0 nor an inherited RT policy alone identifies
-work that deserves a big core. Do not extend Denial's priority demotion to
+work that deserves a big core. Do not extend Larks's priority demotion to
 arbitrary Android threads; retain known graphics/real-time roles and explicitly
 handle any proven background inheritance.
 
@@ -980,8 +980,8 @@ sufficient role declaration.
 
 Boot `ecbda8eb-af2e-49ae-952c-437c8efbae34`, Moto serial `ZY22MMG59D`.
 The initial process listing contained 89 processes and 1301 threads across the
-three Droidloom roots and their descendants. These counts include the Android
-system and apps, not just Droidloom-owned workers. A later affinity inspection
+three LarksDroid roots and their descendants. These counts include the Android
+system and apps, not just LarksDroid-owned workers. A later affinity inspection
 of 427 tasks across 12 selected processes found every sampled mask at `0-7`.
 Snapshots are not atomic: workers appear/disappear, so counts differ between
 the initial listing and the per-process affinity read.
@@ -996,7 +996,7 @@ not a residence-time or frame-cost measurement.
 
 Presenter SHA-256
 `57efaf0da2e57891ec3c087992360426e7ed043d13a1d81bf62627d1f480e68b`
-matches the retained `root-aspect/stage/droidloom-wayland` artifact.
+matches the retained `root-aspect/stage/larksdroid-wayland` artifact.
 Composer SHA-256 is
 `ed29841ad0a65bdaa4bf82ceaa84d81adbb317341785a14cf8d7010842e96fed`;
 SurfaceFlinger SHA-256 is
@@ -1005,7 +1005,7 @@ The current checkout has existing development edits; this inspection does not
 assert that its complete source tree matches every installed binary.
 
 Raw process, affinity, installed profile/mount and journal evidence is retained
-outside Git at `/mnt/development/moto70edge/droidloom-prep/cpu-placement-audit/`.
+outside Git at `/mnt/development/moto70edge/larksdroid-prep/cpu-placement-audit/`.
 No runtime code, affinity, controller configuration, service, Android image or
 frequency policy was changed during this inspection. No UI event was generated.
 No performance gain is claimed until the user exercises the Android frame path
@@ -1027,19 +1027,19 @@ status is in the [audio proposal](audio-integration-proposal.md).
 
 ### Telephony is out of scope
 
-Decision of 2026-10-21: Droidloom does not handle telephony (calls, SMS, MMS or
-the modem). Core telephony stays native. The Phonewave modem service
-(`phonewave/services/modem/`) owns the modem and offers its own API to the
-native Dialer and Messages apps. Droidloom only runs optional third-party
+Decision of 2026-10-21: LarksDroid does not handle telephony (calls, SMS, MMS or
+the modem). Core telephony stays native. The LarksPhone modem service
+(`larks-phone/services/modem/`) owns the modem and offers its own API to the
+native Dialer and Messages apps. LarksDroid only runs optional third-party
 Android apps, and its image declares no telephony or telecom features.
 
-This withdraws the earlier plans for a Droidloom radio HAL, a host
+This withdraws the earlier plans for a LarksDroid radio HAL, a host
 communications service with a shared message store, and a ModemManager
 backend.
 
 ### Product contract and ownership
 
-Droidloom should make Android a client of Linux-owned services. Android apps
+LarksDroid should make Android a client of Linux-owned services. Android apps
 retain Android APIs, permissions and familiar behavior; native Linux clients
 can access the same underlying devices without Android running. The lifecycle
 supervisor continues to construct cells; it must not become the audio engine
@@ -1050,7 +1050,7 @@ and notification server in one privileged process.
 | Physical audio devices and stream graph | PipeWire with host session-manager policy |
 | Android app permissions and audio APIs | Existing Android framework plus narrowly scoped adapters |
 | User assignment, grants, privacy and presentation ownership | Host policy plus Android app permissions |
-| Cell construction, authenticated endpoint delegation and teardown | Existing Droidloom supervisor |
+| Cell construction, authenticated endpoint delegation and teardown | Existing LarksDroid supervisor |
 
 ### Service boundaries
 
@@ -1059,7 +1059,7 @@ AIDL adapters where supported by the pinned product. Retain the existing
 Android framework. PipeWire and the underlying Linux libraries remain their
 existing implementations; this is not a rewrite of all dependencies in Rust.
 
-- `runtime/droidloom-audio`: per-user PipeWire integration and negotiated stream
+- `runtime/larksdroid-audio`: per-user PipeWire integration and negotiated stream
   control in its own process and failure domain.
 - Android audio service: implements the stable AIDL audio contracts on private
   Binder and speaks the delegated host transport. Keep APKs unmodified.
@@ -1099,17 +1099,17 @@ not expose each app. Additional framework stream/identity plumbing may be needed
 
 ### Location
 
-Android's GPS is the host's location. `android.hardware.gnss-service.droidloom`
+Android's GPS is the host's location. `android.hardware.gnss-service.larksdroid`
 (a Rust GNSS AIDL V7 service in the vendor image, user `gps`) connects to
-`/dev/socket/droidloom/location` while Android's location provider runs a
+`/dev/socket/larksdroid/location` while Android's location provider runs a
 session, and reports each fix as a GNSS location. The socket is the inode of
-the user's `droidloom-location.socket` (`%t/droidloom/location.sock`), which the
-supervisor binds as it does audio's. `runtime/droidloom-location` authenticates
+the user's `larksdroid-location.socket` (`%t/larksdroid/location.sock`), which the
+supervisor binds as it does audio's. `runtime/larksdroid-location` authenticates
 the HAL's UID (1021) and asks geoclue for location as the desktop app
-`droidloom`, so the host's location switch, its per-app rules and its in-use
+`larksdroid`, so the host's location switch, its per-app rules and its in-use
 indicator apply to Android as one app. When geoclue refuses, the HAL hears
 `DENIED` and Android gets no fix. Records are fixed 64-byte `DLLOC001`
-packets (`runtime/droidloom-location-protocol`).
+packets (`runtime/larksdroid-location-protocol`).
 
 There are no satellites, raw measurements, NMEA, batching, geofences or
 assistance data: the host gives positions only, and those extensions are
@@ -1118,14 +1118,14 @@ unsupported. The GNSS AIDL interface's Rust backend is enabled by
 
 ### Sensors
 
-Android's sensors are the host's. `android.hardware.sensors-service.droidloom`
+Android's sensors are the host's. `android.hardware.sensors-service.larksdroid`
 (a Rust sensors AIDL V3 service in the vendor image, user `system`) connects
-to `/dev/socket/droidloom/sensors` while Android has listeners and says which
+to `/dev/socket/larksdroid/sensors` while Android has listeners and says which
 host sensors they need; the socket is the inode of the user's
-`droidloom-sensors.socket`, which the supervisor binds as it does location's.
-`runtime/droidloom-sensors` claims those from steinerd, the host's sensor
+`larksdroid-sensors.socket`, which the supervisor binds as it does location's.
+`runtime/larksdroid-sensors` claims those from steinerd, the host's sensor
 service, for exactly as long, and forwards each new reading. Records are fixed
-64-byte `DLSNS001` packets (`runtime/droidloom-sensors-protocol`).
+64-byte `DLSNS001` packets (`runtime/larksdroid-sensors-protocol`).
 
 Android sees an accelerometer and a gyroscope (as fast as the host publishes,
 30 a second), an ambient light sensor, and a wake-up proximity sensor (Android
@@ -1142,7 +1142,7 @@ injection. The sensors AIDL interface's Rust backend is enabled by
 Video decodes on the host's V4L2 stateful decoder. When the host has one (a
 V4L2 device whose kernel name ends with `-decoder`, such as `qcom-iris-decoder`),
 the supervisor creates it in the cell as `/dev/video2`, for Android's
-`mediacodec` user (1046) alone. `android.hardware.media.c2-service.droidloom-v4l2`
+`mediacodec` user (1046) alone. `android.hardware.media.c2-service.larksdroid-v4l2`
 (`android/media/codec2-v4l2`) registers Codec2's AIDL
 `IComponentStore/default` on AOSP's `external/v4l2_codec2` store; that
 project's own service is HIDL only, and the cell has no hwservicemanager. It
@@ -1164,7 +1164,7 @@ IGraphicBufferAllocator (IGBA) are recognised like BUFFERQUEUE's.
 Android's NFC is the host's controller. When the host has `/dev/nfc-nci` (a
 controller driver that hands out raw NCI, one packet per read or write, such as
 the ST54L's), the supervisor creates the node in the cell for Android's `nfc`
-user (1027) alone. `android.hardware.nfc-service.droidloom` (a Rust NFC AIDL V2
+user (1027) alone. `android.hardware.nfc-service.larksdroid` (a Rust NFC AIDL V2
 service in the vendor image) opens it while NFC is on in Android and relays
 packets between it and Android's NFC stack; the host driver powers the
 controller on open and off on close, and serves one NCI stack at a time. Every
@@ -1176,8 +1176,8 @@ Android's NFC switch fails to turn on.
 ### Cameras
 
 Android's cameras are those the host's braun offers. The camera provider
-HAL (`android.hardware.camera.provider-service.droidloom`) lists them and
-opens braun sessions through the user's device broker (`droidloom-devices`),
+HAL (`android.hardware.camera.provider-service.larksdroid`) lists them and
+opens braun sessions through the user's device broker (`larksdroid-devices`),
 then speaks braun's protocol itself: requests are filled from braun's
 preview, JPEG outputs from braun's photos. Without braun Android has no
 camera. The cell has no camera V4L2 nodes.
@@ -1191,7 +1191,7 @@ implement speculative ALSA backends before needed. Generic does not mean every
 distribution already exposes the required media APIs.
 
 No Moto model names, Qualcomm nodes, driver commands or kernel release checks
-belong in Droidloom core. Those remain in host drivers and distribution/device
+belong in LarksDroid core. Those remain in host drivers and distribution/device
 packages. Source should be buildable for ARM64 and x86_64 with separate
 dependencies for optional audio. Capabilities distinguish unsupported, absent,
 temporarily unavailable and ready; feature presence is not operational

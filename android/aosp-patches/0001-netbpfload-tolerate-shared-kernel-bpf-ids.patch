@@ -26,8 +26,8 @@ index 7ba3247..80fb95b 100644
  
  static unsigned int page_size = static_cast<unsigned int>(getpagesize());
  
-+static bool isDroidloomCell() {
-+    return getenv("DROIDLOOM_CELL") != nullptr;
++static bool isLarksDroidCell() {
++    return getenv("LARKSDROID_CELL") != nullptr;
 +}
 +
  typedef struct {
@@ -38,7 +38,7 @@ index 7ba3247..80fb95b 100644
          }();
  
 -        if (st.st_dev != self_dev) {
-+        if (st.st_dev != self_dev && !isDroidloomCell()) {
++        if (st.st_dev != self_dev && !isLarksDroidCell()) {
              ALOGE("file %s is on device %llu, while we are on device %llu",
                    path, (unsigned long long)st.st_dev, (unsigned long long)self_dev);
              abort();
@@ -46,7 +46,7 @@ index 7ba3247..80fb95b 100644
      libbpf_set_print(libbpfPrint);
  
      const bool runningAsRoot = !getuid();  // true iff U QPR3 or V+
-+    const bool droidloomCell = isDroidloomCell();
++    const bool larksdroidCell = isLarksDroidCell();
  
      const int first_api_level = GetIntProperty("ro.board.first_api_level", api_level_full / 100);
  
@@ -55,7 +55,7 @@ index 7ba3247..80fb95b 100644
      }
  
 -    if (runningAsRoot) {  // implies U QPR3+ and kernel 4.14+
-+    if (runningAsRoot && !droidloomCell) {  // implies U QPR3+ and kernel 4.14+
++    if (runningAsRoot && !larksdroidCell) {  // implies U QPR3+ and kernel 4.14+
          // There should not be any programs or maps yet
          errno = 0;
          uint32_t progId = bpfGetNextProgId(0);  // expect 0 with errno == ENOENT
@@ -69,10 +69,10 @@ index 7ba3247..80fb95b 100644
 -        // furthermore since we're not running as root, we're not the initial
 -        // platform bpfloader, so there may already be some maps & programs.
 +        // A non-root mainline loader is not the initial platform loader, and a
-+        // Droidloom cell shares the kernel BPF ID registry with its host. In
++        // LarksDroid cell shares the kernel BPF ID registry with its host. In
 +        // either case there may already be unrelated maps and programs.
-+        if (droidloomCell) {
-+            ALOGI("Droidloom cell: validating the shared kernel BPF ID registry");
++        if (larksdroidCell) {
++            ALOGI("LarksDroid cell: validating the shared kernel BPF ID registry");
 +        }
          uint32_t mapId = 0;
          while (true) {
@@ -93,8 +93,8 @@ index 70991eb..7b2a1fc 100644
  
  static bool fatal = false;
  
-+static bool isDroidloomCell() {
-+    return getenv("DROIDLOOM_CELL") != nullptr;
++static bool isLarksDroidCell() {
++    return getenv("LARKSDROID_CELL") != nullptr;
 +}
 +
  #define ALOGF(s ...) do { ALOGE(s); fatal = true; } while(0)
@@ -107,8 +107,8 @@ index 70991eb..7b2a1fc 100644
 -    if (v < 0) ALOGF("lgetxattr '%s' errno=%d", path, errno);
 -    if (strncmp(ctxt, b, sizeof(b))) ALOGF("context of '%s' is '%s' != '%s'", path, b, ctxt);
 +    if (v < 0) {
-+        if ((errno == EOPNOTSUPP || errno == ENODATA) && isDroidloomCell()) {
-+            ALOGI("Droidloom cell: SELinux xattr absent or unavailable for '%s'; preserving other checks",
++        if ((errno == EOPNOTSUPP || errno == ENODATA) && isLarksDroidCell()) {
++            ALOGI("LarksDroid cell: SELinux xattr absent or unavailable for '%s'; preserving other checks",
 +                  path);
 +        } else {
 +            ALOGF("lgetxattr '%s' errno=%d", path, errno);

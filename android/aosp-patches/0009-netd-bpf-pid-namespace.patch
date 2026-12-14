@@ -15,11 +15,11 @@
  }
  
 +// BPF helpers report TGIDs in the initial PID namespace. Android normally
-+// runs there, but a Droidloom cell's getpid() is namespace-local. Ask an
++// runs there, but a LarksDroid cell's getpid() is namespace-local. Ask an
 +// unattached, three-instruction BPF program for the same identity used by
 +// netd.c's is_netd(); keep its root/TGID checks unchanged.
 +static Result<uint32_t> netdBpfPid() {
-+    if (getenv("DROIDLOOM_CELL") == nullptr) return static_cast<uint32_t>(getpid());
++    if (getenv("LARKSDROID_CELL") == nullptr) return static_cast<uint32_t>(getpid());
 +
 +    const bpf_insn insns[] = {
 +        {.code = BPF_JMP | BPF_CALL, .dst_reg = 0, .src_reg = 0, .off = 0,
@@ -44,7 +44,7 @@
 +        return Error(errno) << "Running netd BPF PID query";
 +    }
 +    if (!run.test.retval) return Error() << "BPF returned an invalid netd PID";
-+    ALOGI("Droidloom netd PID: namespace=%d BPF=%u", getpid(), run.test.retval);
++    ALOGI("LarksDroid netd PID: namespace=%d BPF=%u", getpid(), run.test.retval);
 +    return run.test.retval;
 +}
 +

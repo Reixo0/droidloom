@@ -1,4 +1,4 @@
-# Install Droidloom
+# Install LarksDroid
 
 This guide covers the preview packages for x86_64 Arch Linux and aarch64 Arch
 Linux ARM. Prebuilt packages for both are in the
@@ -16,13 +16,13 @@ follow [BUILDING.md](BUILDING.md), then return here.
   x86_64, renders through [GPU forwarding](gpu-forwarding.md) and needs the
   proprietary driver with its Vulkan driver (`nvidia-utils`) and the
   `nvidia-drm` module. With several GPUs, setup picks NVIDIA when there is one;
-  `droidloomctl gpu` lists them and chooses another.
+  `larksdroidctl gpu` lists them and chooses another.
 - A working systemd user session and administrator access through sudo or polkit.
 - At least 20 GiB free for packages, installed files and Android app data.
   The package pair is about 975 MiB to download and 2.5 GiB installed, before apps.
 
 Run the desktop commands below in a terminal **inside your Wayland session**, as
-your ordinary user. Do not run `droidloomctl start` or app launches with sudo.
+your ordinary user. Do not run `larksdroidctl start` or app launches with sudo.
 
 ## 2. Install both packages
 
@@ -34,12 +34,12 @@ less install.sh
 sh install.sh
 ```
 
-The script adds `/etc/pacman.d/droidloom.conf` to pacman's configuration and runs
-`pacman -Syu --needed droidloom-runtime droidloom-image`, with pacman's normal
+The script adds `/etc/pacman.d/larksdroid.conf` to pacman's configuration and runs
+`pacman -Syu --needed larksdroid-runtime larksdroid-image`, with pacman's normal
 confirmation. This performs a full system upgrade to avoid partial Arch upgrades.
 Run the same script again to update, or use your normal `sudo pacman -Syu`.
 The initial repository publishes **unsigned packages over HTTPS**; `SigLevel =
-Never` applies only to `[droidloom]`. Other repositories keep their signing policy.
+Never` applies only to `[larksdroid]`. Other repositories keep their signing policy.
 Pages serves the package database; GitHub Releases serves the package archives.
 On Arch Linux ARM (aarch64) the same script points pacman at the aarch64
 repository.
@@ -48,41 +48,41 @@ Google apps are not included.
 For locally built packages, put one matching pair in a directory and run:
 
 ```console
-sudo pacman -U ./droidloom-runtime-*.pkg.tar.zst ./droidloom-image-*.pkg.tar.zst
+sudo pacman -U ./larksdroid-runtime-*.pkg.tar.zst ./larksdroid-image-*.pkg.tar.zst
 ```
 
 Sudo allows pacman to install system files and dependencies and update its package
 database. Both packages are required and must have the same version and release.
-Installation leaves Droidloom stopped. No compilation runs on the recipient's
+Installation leaves LarksDroid stopped. No compilation runs on the recipient's
 machine when installing prebuilt packages.
 
 ## 3. Complete first-time setup and start Android
 
 ```console
-droidloomctl start
+larksdroidctl start
 ```
 
-On first start, Droidloom requests administrator authentication to create
-configuration under `/etc/droidloom`, Android data under
-`/var/lib/droidloom/users/<uid>/data`, and the permission rule for managing
-`droidloomd.service`. Approve the prompt in your desktop authentication agent.
+On first start, LarksDroid requests administrator authentication to create
+configuration under `/etc/larksdroid`, Android data under
+`/var/lib/larksdroid/users/<uid>/data`, and the permission rule for managing
+`larksdroidd.service`. Approve the prompt in your desktop authentication agent.
 Subsequent starts do not need sudo.
 
 If the authentication prompt is unavailable, run the setup helper explicitly
 from your ordinary user's terminal, then retry start:
 
 ```console
-sudo /usr/lib/droidloom/droidloom-package-helper setup --uid "$(id -u)" \
+sudo /usr/lib/larksdroid/larksdroid-package-helper setup --uid "$(id -u)" \
   --data-home "${XDG_DATA_HOME:-$HOME/.local/share}" \
   --state-home "${XDG_STATE_HOME:-$HOME/.local/state}"
-droidloomctl start
+larksdroidctl start
 ```
 
 This sudo command performs the same privileged setup described above. First boot
 can take longer while Android initializes its data. `start` and `restart` wait
-for Android readiness before printing `Droidloom is running; Android is ready`.
+for Android readiness before printing `LarksDroid is running; Android is ready`.
 They show the observed boot stage: Android init, boot completion (including
-runtime and boot-animation service states when available), and Droidloom's input
+runtime and boot-animation service states when available), and LarksDroid's input
 and task services. These are readiness observations, not a percentage estimate.
 
 Boot readiness has a 120-second deadline. While a command waits, progress is
@@ -93,7 +93,7 @@ time queued behind another request, stops waiting after 250 seconds. Service
 startup is a separate step bounded at 160 seconds; authentication prompts wait
 for your response.
 
-Stopping `droidloom.service` stops the lifecycle daemon directly. A pending
+Stopping `larksdroid.service` stops the lifecycle daemon directly. A pending
 Android readiness wait or framework reply is cancelled before cell teardown,
 so logout does not wait for its 120-second request deadline. Disconnecting a
 control client also cancels those waits; Android itself keeps running unless
@@ -104,10 +104,10 @@ the last observed boot stage, and journal commands. A readiness timeout does not
 stop Android. After inspecting the logs you can follow its progress again:
 
 ```console
-droidloomctl wait
+larksdroidctl wait
 ```
 
-Use `droidloomctl start --no-wait` when you only want to start the services;
+Use `larksdroidctl start --no-wait` when you only want to start the services;
 its success message explicitly says Android readiness has not been checked.
 `--json` keeps a single JSON result on stdout and suppresses progress messages.
 If a request times out while an app operation is in progress, it may still finish
@@ -116,36 +116,36 @@ in the background; check its result before retrying.
 To start Android automatically with your graphical session, run:
 
 ```console
-systemctl --user enable droidloom.service
+systemctl --user enable larksdroid.service
 ```
 
-While Droidloom is running, an event-driven recovery service watches the Android
+While LarksDroid is running, an event-driven recovery service watches the Android
 cell owner. If the cell or lifecycle daemon crashes, it starts Android again
 after five seconds; presenter crashes use the main service’s restart policy.
 Five rapid recovery failures within five minutes stop further attempts to avoid
-a crash loop. Inspect `journalctl --user -u droidloom-recovery.service`, then use
-`systemctl --user reset-failed droidloom-recovery.service` and
-`droidloomctl restart` after correcting the cause. An intentional
-`droidloomctl stop` stops recovery too. Recovery restores Android, not unsaved
+a crash loop. Inspect `journalctl --user -u larksdroid-recovery.service`, then use
+`systemctl --user reset-failed larksdroid-recovery.service` and
+`larksdroidctl restart` after correcting the cause. An intentional
+`larksdroidctl stop` stops recovery too. Recovery restores Android, not unsaved
 application state. This watches process exits; a live but hung Android process
 still needs diagnosis.
 
-Each start shows a “Droidloom is starting” notification. Recovery follows
+Each start shows a “LarksDroid is starting” notification. Recovery follows
 Android's boot and closes it once Android is ready; if Android does not start,
 the notification says why and stays until dismissed.
 
 ## 4. Try a built-in app
 
 ```console
-droidloomctl applications
-droidloomctl launch com.android.settings
+larksdroidctl applications
+larksdroidctl launch com.android.settings
 ```
 
 A separate Settings window should appear. Optionally set Android's display
 density; 160 DPI was used for the desktop preview tests:
 
 ```console
-droidloomctl dpi 160
+larksdroidctl dpi 160
 ```
 
 The density persists. Desktop tiling determines the window's available size.
@@ -160,11 +160,11 @@ ARM32 apps are unsupported; ARM64 compatibility and performance vary by app.
 Download the APK from its publisher or another source you trust. Keep it on the
 Linux host; you do not need to copy it into Android first.
 
-Start Droidloom, then install the APK as your ordinary desktop user:
+Start LarksDroid, then install the APK as your ordinary desktop user:
 
 ```console
-droidloomctl start
-droidloomctl install "$HOME/Downloads/application.apk"
+larksdroidctl start
+larksdroidctl install "$HOME/Downloads/application.apk"
 ```
 
 No sudo is needed for installation. The client opens the APK with your permissions
@@ -175,7 +175,7 @@ confirms installation. The desktop catalog refreshes automatically.
 
 Use `--user <id>` to select an Android user (default: `0`), or `--json` for a
 machine-readable response. Files must be regular APK archives no larger than
-2 GiB. Both `droidloomctl` and `droidloomd` must include the install command;
+2 GiB. Both `larksdroidctl` and `larksdroidd` must include the install command;
 older preview packages need an update.
 
 If installation reports `device is still booting`, wait and retry. An ABI error
@@ -196,13 +196,13 @@ It applies to Android descendants, including native and compat processes;
 ordinary per-file I/O, FUSE and graphics operations remain available. This is a
 specific shared-filesystem guard, not a claim of a complete container sandbox.
 
-Existing image-backed installations must be migrated explicitly, with Droidloom
+Existing image-backed installations must be migrated explicitly, with LarksDroid
 stopped. The runtime refuses legacy images rather than creating empty app data:
 
 ```console
-systemctl --user stop droidloom.service
-sudo systemctl stop droidloomd.service
-sudo droidloom-supervisor migrate-storage --source /var/lib/droidloom/users/1000/data --destination /var/lib/droidloom/users/1000/host-storage
+systemctl --user stop larksdroid.service
+sudo systemctl stop larksdroidd.service
+sudo larksdroid-supervisor migrate-storage --source /var/lib/larksdroid/users/1000/data --destination /var/lib/larksdroid/users/1000/host-storage
 ```
 
 Use the actual selected `data_dir` and an unused destination. The migration needs
@@ -210,8 +210,8 @@ Use the actual selected `data_dir` and an unused destination. The migration need
 read-only, copies through read-only mounts in a private namespace, and verifies
 file checksums, ownership, permissions, hard links and xattrs. It publishes the
 new directory only after verification and retains the source images. Back up
-`/etc/droidloom/cell.json`, change only `data_dir` to the new destination, then
-start `droidloom.service`. Verify apps and accounts before retiring the old
+`/etc/larksdroid/cell.json`, change only `data_dir` to the new destination, then
+start `larksdroid.service`. Verify apps and accounts before retiring the old
 backup. A rollback needs the previous runtime and configuration together.
 
 ## 6. Launch the installed app
@@ -220,21 +220,21 @@ The desktop catalog updates automatically. Find the app in your desktop launcher
 or list its package and launcher activity:
 
 ```console
-droidloomctl applications
-droidloomctl launch com.whatsapp
+larksdroidctl applications
+larksdroidctl launch com.whatsapp
 ```
 
 Replace `com.whatsapp` with your app's package name. If explicit activity selection
 is needed, use the component shown in the catalog:
 
 ```console
-droidloomctl launch com.whatsapp --component com.whatsapp/com.whatsapp.Main
-droidloomctl launch com.halfbrick.fruitninjafree \
+larksdroidctl launch com.whatsapp --component com.whatsapp/com.whatsapp.Main
+larksdroidctl launch com.halfbrick.fruitninjafree \
   --component com.halfbrick.fruitninjafree/com.halfbrick.mortar.MortarGameLauncherActivity
 ```
 
 These examples assume you installed WhatsApp or the tested Fruit Ninja 2.8.9
-x86_64 APK. APKs are not bundled with Droidloom. Complete app registration and
+x86_64 APK. APKs are not bundled with LarksDroid. Complete app registration and
 first-run prompts yourself. Revision 11 handles Fruit Ninja's launcher and
 age-screen handoffs without requiring an activity-specific retry; earlier
 revisions are affected by the [known launch issue](KNOWN_ISSUES.md).
@@ -243,7 +243,7 @@ For games that choose their rendering size only at startup, set the initial
 Android task resolution in pixels:
 
 ```console
-droidloomctl launch com.hottagames.nte \
+larksdroidctl launch com.hottagames.nte \
   --component com.hottagames.nte/com.epicgames.unreal.SplashActivity \
   --resolution 2560x1440
 ```
@@ -254,7 +254,7 @@ bounds before Android starts the activity. Each dimension must be between 1 and
 launch size; game-specific rendering-scale settings remain under the app's control.
 
 To keep a resolution in a generated `.desktop` launcher, append the option to
-its `Exec=` line and add `X-Droidloom-Resolution=2560x1440` in the `[Desktop Entry]`
+its `Exec=` line and add `X-LarksDroid-Resolution=2560x1440` in the `[Desktop Entry]`
 section. The catalog validates and preserves that key during refreshes, including
 app updates, and regenerates the matching command-line option.
 
@@ -272,56 +272,56 @@ This is an NTE-specific setup, separate from the general `--resolution` option.
 
 ## ADB access
 
-While Droidloom runs, it automatically connects Android to your ordinary user's
+While LarksDroid runs, it automatically connects Android to your ordinary user's
 local ADB server. The runtime package includes `android-tools`. Run these
-commands as the same user who started Droidloom:
+commands as the same user who started LarksDroid:
 
 ```console
 adb devices -l
-adb -s device:droidloom shell
-adb -s device:droidloom install application.apk
+adb -s device:larksdroid shell
+adb -s device:larksdroid install application.apk
 ```
 
-The device appears as `10.177.0.2:5555`, with `model:Droidloom` and
-`device:droidloom` in the detailed list. Android reports `ro.serialno=droidloom`;
+The device appears as `10.177.0.2:5555`, with `model:LarksDroid` and
+`device:larksdroid` in the detailed list. Android reports `ro.serialno=larksdroid`;
 standard ADB uses the connection address for a TCP transport's serial column.
-Use `-s device:droidloom` for a stable selector, including when other Android
-devices are attached. If Droidloom is your only device, plain `adb shell` works.
+Use `-s device:larksdroid` for a stable selector, including when other Android
+devices are attached. If LarksDroid is your only device, plain `adb shell` works.
 
 The connection is authenticated with your host's normal `~/.android/adbkey`.
 Only its public key is projected into Android. The endpoint uses Android's
-private network; Droidloom adds no LAN listener or inbound port forwarding.
+private network; LarksDroid adds no LAN listener or inbound port forwarding.
 It reconnects automatically after an ADB server restart and disconnects when
-Droidloom stops, leaving your ADB server and other devices running.
+LarksDroid stops, leaving your ADB server and other devices running.
 
 Developer installations also need `/usr/bin/adb`, a writable home directory,
 and a running systemd user manager for the configured cell owner. A new ADB
-server runs in a separate `droidloom-adb-server.service` user unit, so stopping
-Droidloom preserves that server. An existing ADB server is reused.
+server runs in a separate `larksdroid-adb-server.service` user unit, so stopping
+LarksDroid preserves that server. An existing ADB server is reused.
 If these prerequisites are unavailable, Android still starts
-and `journalctl -b -u droidloomd.service` reports `automatic ADB unavailable`.
+and `journalctl -b -u larksdroidd.service` reports `automatic ADB unavailable`.
 Install `android-tools`, fix the owner's home permissions, then restart
-Droidloom to prepare the key and connection. Custom ADB server addresses and
+LarksDroid to prepare the key and connection. Custom ADB server addresses and
 custom key directories are not selected by the system daemon.
 
 ## Stop, restart, upgrade and remove
 
 ```console
-droidloomctl stop
-droidloomctl start
+larksdroidctl stop
+larksdroidctl start
 ```
 
 Startup is manual: app launch does not currently start a stopped runtime.
 Stopping releases the runtime's resources and closes its Android windows.
 
 To upgrade, install the new matching package pair with the same `pacman -U`
-command, then run `droidloomctl start`. The transaction stops Droidloom and retains
+command, then run `larksdroidctl start`. The transaction stops LarksDroid and retains
 Android data. Installing an older pair restores software, not changes to app data.
 
 To uninstall:
 
 ```console
-sudo pacman -R droidloom-runtime droidloom-image
+sudo pacman -R larksdroid-runtime larksdroid-image
 ```
 
 Sudo lets pacman stop the system service, remove package-owned files and update
@@ -333,8 +333,8 @@ reinstall is not a factory reset. Back them up before any deliberate data reset
 ## Back up and restore Android
 
 ```console
-droidloomctl backup ~/android-backup.tar.zst
-sudo droidloomctl restore ~/android-backup.tar.zst
+larksdroidctl backup ~/android-backup.tar.zst
+sudo larksdroidctl restore ~/android-backup.tar.zst
 ```
 
 A backup holds all of Android's storage: apps, their data, accounts and the
@@ -346,26 +346,26 @@ every entry with its owner, permissions, ACLs, extended attributes and SHA-256.
 a phone can be backed up from another computer:
 
 ```console
-ssh phone droidloomctl backup - > android-backup.tar.zst
-ssh phone sudo droidloomctl restore - < android-backup.tar.zst
+ssh phone larksdroidctl backup - > android-backup.tar.zst
+ssh phone sudo larksdroidctl restore - < android-backup.tar.zst
 ```
 
 `restore` needs root. It unpacks next to the current storage, checks every
 entry against the list, and only then puts it in place. The storage it replaces
 is renamed to `DATA_DIR.before-restore-DATE`, never deleted: remove it once the
 restored apps and accounts work. A damaged or incomplete archive is refused and
-the current storage stays as it was. Restore on the Droidloom release that
+the current storage stays as it was. Restore on the LarksDroid release that
 wrote the backup: Android's keys can fail to unlock on a different release,
 and `restore` warns when the releases differ.
 
 For launch failures, collect diagnostics before restarting:
 
 ```console
-droidloomctl status
-droidloomctl logs -n 500
-droidloomctl crashes com.whatsapp
-journalctl --user -u droidloom.service -n 100 --no-pager
-journalctl -b -u droidloomd.service -n 200 --no-pager
+larksdroidctl status
+larksdroidctl logs -n 500
+larksdroidctl crashes com.whatsapp
+journalctl --user -u larksdroid.service -n 100 --no-pager
+journalctl -b -u larksdroidd.service -n 200 --no-pager
 ```
 
 These commands do not require sudo. Replace the example package in crash reports

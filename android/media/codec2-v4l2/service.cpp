@@ -4,9 +4,9 @@
 // The upstream v4l2_codec2 service registers over HIDL, which Android 17
 // leaves off (hwservicemanager disabled, media.c2.hal.selection=aidl). This
 // is frameworks/av's sample vendor service with that store, AIDL only.
-// No minijail: the cell is the boundary, as for Droidloom's other HALs.
+// No minijail: the cell is the boundary, as for LarksDroid's other HALs.
 
-#define LOG_TAG "android.hardware.media.c2-service.droidloom-v4l2"
+#define LOG_TAG "android.hardware.media.c2-service.larksdroid-v4l2"
 
 #include <android-base/logging.h>
 #include <android/binder_manager.h>

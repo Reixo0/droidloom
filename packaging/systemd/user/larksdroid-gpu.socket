@@ -1,0 +1,9 @@
+[Unit]
+Description=LarksDroid GPU forwarding endpoint
+PartOf=larksdroid.service
+
+[Socket]
+ListenStream=%t/larksdroid/gpu.sock
+SocketMode=0666
+DirectoryMode=0700
+RemoveOnStop=true

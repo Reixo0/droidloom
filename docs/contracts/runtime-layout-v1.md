@@ -1,10 +1,10 @@
 # Runtime and namespace layout v1
 
-This is the construction contract for the Rust `droidloomd`. The supervisor
+This is the construction contract for the Rust `larksdroidd`. The supervisor
 implements the fail-closed transaction, emits the complete typed Linux
 construction/reverse-teardown plan, and provides the executable Android
-cell path. `droidloomd` retains the exact namespace child handle while
-`droidloomctl` supplies idempotent lifecycle operations. Production user-ID
+cell path. `larksdroidd` retains the exact namespace child handle while
+`larksdroidctl` supplies idempotent lifecycle operations. Production user-ID
 mapping, cgroup limits, general seccomp sandboxing, and complete packaging hardening remain later
 work; the executable path does not claim those unfinished isolation layers.
 
@@ -49,10 +49,10 @@ Host hotplug uevents can reach Android even with synthetic sysfs. The sealed
 that would bypass Wayland focus and duplicate forwarded input. The synthetic
 Host Keyboard and targeted input protocol do not use evdev nodes.
 
-The Droidloom system-server policy is a paired file override:
+The LarksDroid system-server policy is a paired file override:
 `/system/framework/services.jar` supplies the Java `WindowManagerPolicy` adapter,
 and `/system/lib64/libinputflinger.so` includes its in-process Rust engine alongside
-the existing Droidloom native input integration.
+the existing LarksDroid native input integration.
 Both replace existing regular partition files through the normal override
 mechanism. No new file is created in the immutable system image.
 Each base odex records the checksums of the jars loaded before it, so ART would
@@ -75,7 +75,7 @@ existing privileged Composer endpoint; object and task-incarnation validation
 prevents stale commands from affecting a reused task ID.
 
 The audio client override at `/system/lib64/libaudiobase.so` keeps the minimum
-playback queue at two mixer periods when `ro.hardware=droidloom`. PipeWire owns
+playback queue at two mixer periods when `ro.hardware=larksdroid`. PipeWire owns
 device buffering; duplicating its latency in each app queue adds avoidable delay.
 This changes no native ABI, output-latency reports or presentation timestamps.
 Explicitly requested larger app buffers are preserved.
@@ -118,14 +118,14 @@ exposes the underlying empty mountpoint instead of the host collection.
 The supervisor reads MediaProvider's UID from the data directory's
 `/data/system/packages.list`; it never guesses an app UID. Android writes that
 list on its first start, so the collections join the running cell: once the list
-exists and Android has made `/data/media/0`, `droidloomd` runs the supervisor's
+exists and Android has made `/data/media/0`, `larksdroidd` runs the supervisor's
 private `development-share` step. It makes each idmapped mount detached on the
 host, enters Android init's mount namespace, checks that `/data/media/0` there
 is the data directory's own folder, and attaches the mounts below it. On
 initialized storage this happens as Android init starts; on new storage during
 its first start. Android makes `/data` a shared mount, so a collection attached
 after vold's lower view or an app's namespace exists still reaches them; when
-the lower view was already there, `droidloomd` asks MediaProvider to rescan the
+the lower view was already there, `larksdroidd` asks MediaProvider to rescan the
 collections. The test collection uses setgid directory inheritance so
 Android-created files retain the mapped host group. MediaProvider's primary GID
 is also mapped to a reserved subordinate host GID, satisfying Linux's
@@ -149,11 +149,11 @@ links.
 
 ## Host paths
 
-- package-owned: `/usr/lib/droidloom`, `/usr/bin/droidloom-*`, and
-  `/usr/share/droidloom`;
-- ephemeral: `/run/droidloom/cells/u<uid>` and the user's mode-0700 runtime
+- package-owned: `/usr/lib/larksdroid`, `/usr/bin/larksdroid-*`, and
+  `/usr/share/larksdroid`;
+- ephemeral: `/run/larksdroid/cells/u<uid>` and the user's mode-0700 runtime
   directory socket endpoint;
-- system state: `/var/lib/droidloom/images` and activation metadata;
+- system state: `/var/lib/larksdroid/images` and activation metadata;
 - per-user Android data: a platform-owned parent containing `data` and
   `metadata` directories, retained on normal package removal and deleted only by
   explicit wipe; the containing host filesystem is never exposed to Android.
@@ -167,18 +167,18 @@ links.
   owned by the user and the user's primary group, and gets the setgid bit
   before the cell starts. Android keeps its own folder for the others.
   Host writes to shared folders bypass MediaProvider's FUSE layer, so while
-  the cell runs `droidloomd` watches them with inotify and sends each changed
+  the cell runs `larksdroidd` watches them with inotify and sends each changed
   path, batched after 250 ms of quiet, to the framework's control socket;
   system_server asks MediaProvider to scan it, which indexes a new file and
   drops a removed one.
 - per-user application integration: managed `.desktop` files below
-  `$XDG_DATA_HOME/applications` with `droidloom-` names, rendered icons below the user's
-  hicolor icon tree, and reconciliation state below `$XDG_STATE_HOME/droidloom`.
+  `$XDG_DATA_HOME/applications` with `larksdroid-` names, rendered icons below the user's
+  hicolor icon tree, and reconciliation state below `$XDG_STATE_HOME/larksdroid`.
   Only the unprivileged user service writes these paths.
 - per-user window policy: user-selected initial geometry at
-  `$XDG_CONFIG_HOME/droidloom/window-policy-v1.json` and automatically
+  `$XDG_CONFIG_HOME/larksdroid/window-policy-v1.json` and automatically
   remembered stable sizes at
-  `$XDG_STATE_HOME/droidloom/window-sizes-v1.json`. Only the unprivileged
+  `$XDG_STATE_HOME/larksdroid/window-sizes-v1.json`. Only the unprivileged
   presenter and CLI read or write these bounded, versioned documents.
 
 No source-checkout path may appear in a runtime mount or unit.
@@ -194,7 +194,7 @@ executable mappings allowed.
 `android_init` field.
 Each `android_runtime_directories` entry names a normalized, package-owned host
 directory and a unique, non-overlapping target below the cell-private
-`/droidloom` tree. The supervisor creates the target before entering Android
+`/larksdroid` tree. The supervisor creates the target before entering Android
 and bind-mounts the directory read-only with device and setuid semantics
 disabled. These projections may contain executable compatibility helpers, but
 they are not Android-writable storage and cannot target `/system`, `/vendor`,
@@ -202,11 +202,11 @@ they are not Android-writable storage and cannot target `/system`, `/vendor`,
 
 ## Private haptics, camera and fingerprint endpoints (DLDEV001)
 
-The user `droidloom-devices.socket` unit owns `%t/droidloom/haptics.sock`,
-`%t/droidloom/camera.sock` and `%t/droidloom/fingerprint.sock` under the same
+The user `larksdroid-devices.socket` unit owns `%t/larksdroid/haptics.sock`,
+`%t/larksdroid/camera.sock` and `%t/larksdroid/fingerprint.sock` under the same
 mode-0700 runtime directory. The supervisor may bind only those inodes at
-`/dev/socket/droidloom/haptics`, `/dev/socket/droidloom/camera` and
-`/dev/socket/droidloom/fingerprint`. One broker, `droidloom-devices`, runs as
+`/dev/socket/larksdroid/haptics`, `/dev/socket/larksdroid/camera` and
+`/dev/socket/larksdroid/fingerprint`. One broker, `larksdroid-devices`, runs as
 the host user and serves all three; it authenticates the kernel-mapped UID of
 the vibrator HAL (system, 1000), the camera provider (cameraserver, 1047) and
 the authentication service (root, 0) on each.
@@ -218,7 +218,7 @@ clients list braun's cameras or ask for a braun session, which the broker
 passes on as braun's own session descriptor; the HAL then speaks braun's
 protocol directly. Fingerprint clients ask for the reader and the user's
 enrolled fingers, and start or cancel a verification. Where the compositor
-offers `denial_fingerprint_verifier_v1` (Denial), the broker asks it: Denial
+offers `larks_fingerprint_verifier_v1` (Larks), the broker asks it: Larks
 runs the reader, lights the panel and marks the sensor, and a pending
 verification waits while the session is locked. Elsewhere the broker claims
 fprintd's reader for each verification only, listens again after a no-match,
@@ -227,14 +227,14 @@ fprintd the broker reports no vibrator, no cameras and no reader.
 
 The broker only runs the reader: the authentication service counts a match
 once the supervisor, as root, has seen fprintd announce it on the system bus,
-and passes it through `/dev/socket/droidloom-authentication` (root, 0600).
+and passes it through `/dev/socket/larksdroid-authentication` (root, 0600).
 
 ## Credential prompts
 
 An Android app that asks to confirm the device credential gets the host
 user's screen lock. SystemUI hands the prompt to `system_server`'s
-`droidloom.credential` service, which accepts SystemUI alone and announces it
-on `/dev/socket/droidloom-framework/credential-events` (system, 0600; root
+`larksdroid.credential` service, which accepts SystemUI alone and announces it
+on `/dev/socket/larksdroid-framework/credential-events` (system, 0600; root
 peers only): each open prompt when the supervisor connects, then each new one
 and each end, as a big-endian `u32` length and JSON (`{"ask":ID, "app",
 "title", "description", "fingerprint"}` or `{"end":ID}`). `fingerprint` says
@@ -245,13 +245,13 @@ framework operation 12; `system_server` presses Android's own button to the
 device credential, and BiometricService stops the fingerprint.
 
 For each prompt the supervisor connects, as root, to the broker's fourth
-socket, `%t/droidloom/credential.sock` in the same unit, after checking that
+socket, `%t/larksdroid/credential.sock` in the same unit, after checking that
 the socket and its peer are the cell owner's. The broker shows the
-compositor's sheet (`denial_user_verifier_v1`) and passes what the user types
+compositor's sheet (`larks_user_verifier_v1`) and passes what the user types
 back; other compositors lack the global and the prompt ends as cancelled. The
 supervisor checks the PIN with the gatekeeper provider that holds the lock
 PIN (`/run/gatekeeper/worker.sock`, else `software.sock`), using the handle
-in the user's Denial PIN record, and the password with PAM's `login` stack.
+in the user's Larks PIN record, and the password with PAM's `login` stack.
 It answers with framework operation 11; `system_server` then attests a
 confirmed prompt with Gatekeeper and Android's hidden credential for the
 prompt's operation, as Android's credential screen would, and BiometricService
@@ -264,27 +264,27 @@ Android's system user is the host user in a cell, so what makes an Android
 unlock or a fingerprint match stays with root:
 
 - At each start the supervisor writes a fresh 32-byte key agreement key at
-  `/dev/droidloom-agreement-key` (nobody, 0400). KeyMint and the
+  `/dev/larksdroid-agreement-key` (nobody, 0400). KeyMint and the
   authentication service derive their shared HMAC key from it.
 - Android's hidden credential is `credential` in the cell's data directory
   (root, 0600), outside Android's storage. The supervisor moves one an earlier
-  release left at `data/system/droidloom/credential` there, without following
+  release left at `data/system/larksdroid/credential` there, without following
   links, and gives it only to system_server (`CREDENTIAL`, framework op 10).
 - servicemanager runs as root. In the cell it lets only root register the
-  fingerprint, gatekeeper and `ISharedSecret/droidloom` names, only KeyMint's
+  fingerprint, gatekeeper and `ISharedSecret/larksdroid` names, only KeyMint's
   user (or root) register KeyMint's, and no process take over a name a live
   service holds.
 - The authentication service runs as root and keeps its key and records in
-  `/data/vendor/droidloom-authentication/private` (root, 0700).
+  `/data/vendor/larksdroid-authentication/private` (root, 0700).
 
 ## Private audio endpoint (DLAUD001)
 
-The user `droidloom-audio.socket` unit owns `%t/droidloom/audio.sock` under a
+The user `larksdroid-audio.socket` unit owns `%t/larksdroid/audio.sock` under a
 mode-0700 runtime directory. The supervisor may bind only that socket inode at
-`/dev/socket/droidloom/audio`. The broker runs as the host user, independently
+`/dev/socket/larksdroid/audio`. The broker runs as the host user, independently
 of rendering; it authenticates audioserver's kernel-mapped UID (1041 in the
 preview). A broker restart preserves the listener inode and replaces all stream
-generations. Stopping Droidloom stops the broker and listener through `PartOf`.
+generations. Stopping LarksDroid stops the broker and listener through `PartOf`.
 
 Each connection negotiates PCM16 little-endian, 48 kHz, one or two channels,
 and four fixed-size sample allocations. Control records are exactly 64 bytes,
@@ -300,8 +300,8 @@ feature with a role in `ROLE_MASK` (media, notification, ringtone, alarm,
 call), which the broker sets as the PipeWire stream's `media.role` (`Music`,
 `Notification`, `Ringtone`, `Alarm`, `Phone`) so the host gives each its own
 volume. Without it a stream is media. Android keeps the kinds apart: its audio
-policy has one BUS output per kind (`droidloom-host-output` for media,
-`droidloom-host-notification`, `-ringtone`, `-alarm`, `-call`), Droidloom's
+policy has one BUS output per kind (`larksdroid-host-output` for media,
+`larksdroid-host-notification`, `-ringtone`, `-alarm`, `-call`), LarksDroid's
 SystemUI routes the usages to them with an audio policy, and the HAL names
 each host stream by its output's address. A broker that rejects the role
 feature gets a retry without it.
@@ -319,9 +319,9 @@ and [threat model v2](../threat-model-v2.md).
 
 ## Private location endpoint (DLLOC001)
 
-The user `droidloom-location.socket` unit owns `%t/droidloom/location.sock`
+The user `larksdroid-location.socket` unit owns `%t/larksdroid/location.sock`
 under the same mode-0700 runtime directory. The supervisor may bind only that
-socket inode at `/dev/socket/droidloom/location`. The broker runs as the host
+socket inode at `/dev/socket/larksdroid/location`. The broker runs as the host
 user and authenticates the GNSS HAL's kernel-mapped UID (1021, `gps`). Records
 are exactly 64 bytes and carry `DLLOC001`: the HAL sends `START` with its
 interval and `STOP`; the host sends `FIX` records while started and `DENIED`
@@ -330,9 +330,9 @@ session. Neither the system bus nor geoclue enters Android.
 
 ## Private sensors endpoint (DLSNS001)
 
-The user `droidloom-sensors.socket` unit owns `%t/droidloom/sensors.sock`
+The user `larksdroid-sensors.socket` unit owns `%t/larksdroid/sensors.sock`
 under the same mode-0700 runtime directory. The supervisor may bind only that
-socket inode at `/dev/socket/droidloom/sensors`. The broker runs as the host
+socket inode at `/dev/socket/larksdroid/sensors`. The broker runs as the host
 user and authenticates the sensors HAL's kernel-mapped UID (1000, `system`).
 Records are exactly 64 bytes and carry `DLSNS001`: the HAL sends `WANT` with
 the host sensors its listeners need whenever that changes; the host sends a
@@ -362,13 +362,13 @@ The lifecycle owner runs `/usr/bin/adb` with the configured host user's UID,
 primary GID, that user's supplementary groups and passwd home directory. It
 never retains inherited daemon/root groups or starts a root ADB server. It starts
 that user's default local ADB server through a separate transient user service,
-so the server never belongs to the Droidloom lifecycle daemon's cgroup. It reuses
+so the server never belongs to the LarksDroid lifecycle daemon's cgroup. It reuses
 an existing server without replacing it, derives the public key without reading
 user-selected paths as root, and projects the public key read-only at
 `/adb_keys`. The private key stays in the user's `~/.android/adbkey`.
 Runtime-generated read-only product properties enforce `ro.adb.secure=1` and
-the `droidloom` device identity. Boot parameters supply
-`ro.serialno=droidloom`. The generated init policy starts the existing AOSP
+the `larksdroid` device identity. Boot parameters supply
+`ro.serialno=larksdroid`. The generated init policy starts the existing AOSP
 adbd service independently of USB configuration and retains the previously
 projected classpath and CPU policy. Persistent Android data is preserved.
 
@@ -378,10 +378,10 @@ an incoming VM relay listener. This avoids a `traced` restart loop on hosts
 without AF_VSOCK while preserving normal tracing and its enable setting.
 
 It names Android after the host as well. `ro.product.model` is the host's
-device-tree model, or `Droidloom` without one. When the model's first word is
+device-tree model, or `LarksDroid` without one. When the model's first word is
 the vendor of the device tree's first compatible (`oneplus,iceland` for
 "OnePlus Pad 4"), that word becomes `ro.product.manufacturer` and
-`ro.product.brand`. `ro.droidloom.device_name` is
+`ro.product.brand`. `ro.larksdroid.device_name` is
 the host's pretty hostname from `/etc/machine-info`, else its hostname, and
 system_server writes it to `Settings.Global.DEVICE_NAME` at every start.
 
@@ -393,7 +393,7 @@ Teardown joins the worker and disconnects
 only this transport before removing its route and generated configuration.
 Missing host ADB or an unusable user home disables automatic ADB without
 preventing Android boot. TCP transport serials remain address-based; the
-stable ADB selector is `device:droidloom`.
+stable ADB selector is `device:larksdroid`.
 
 ## Construction transaction
 
@@ -411,10 +411,10 @@ releases the cgroup. Repeating teardown must be safe.
 ## Lifecycle readiness and progress
 
 `running` means the namespace owner is alive. Android readiness additionally
-requires `sys.boot_completed=1`, `sys.droidloom.framework_ready=1`, the native
-framework RPC endpoint, and the task-control socket. Public `droidloomctl start`
+requires `sys.boot_completed=1`, `sys.larksdroid.framework_ready=1`, the native
+framework RPC endpoint, and the task-control socket. Public `larksdroidctl start`
 and `restart` wait for readiness; `--no-wait` and internal `--cell` orchestration
-retain service/cell-only startup. `droidloomctl wait` observes readiness without
+retain service/cell-only startup. `larksdroidctl wait` observes readiness without
 starting or restarting the cell. `status` reports the current observed stage.
 The framework sets its readiness property only after native listener setup and
 authenticated descriptor delegation are available; policy initialization and
@@ -431,7 +431,7 @@ boot observations are emitted only after authorizing the cell owner.
 framework and task-control sockets exist, time since start, the cell control
 group's memory without its file cache (`memory.current` less `file`, plus
 `shmem`), its swap, its `cpu.stat` usage, its processes and threads
-(droidloomd left out) and those under Android's `apps` group, the time from
+(larksdroidd left out) and those under Android's `apps` group, the time from
 the cell's start until both sockets existed, Android's release version from
 `system/build.prop`, and the model and device name from `product/etc/build.prop`.
 A stopped cell answers with why it last ended, when it did not end on request.

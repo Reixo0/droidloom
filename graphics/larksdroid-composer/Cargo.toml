@@ -1,0 +1,16 @@
+[package]
+name = "larksdroid-composer"
+description = "Safe single-client-target core for the LarksDroid Composer AIDL adapter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+larksdroid-larks-protocol = { path = "../larksdroid-larks-protocol" }
+larksdroid-transport = { path = "../larksdroid-transport" }
+thiserror.workspace = true
+
+[lints]
+workspace = true

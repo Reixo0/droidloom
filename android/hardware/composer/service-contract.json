@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "status": "composer_service_task_launcher_vendor_image_build_proven",
-  "binary": "/vendor/bin/hw/android.hardware.graphics.composer3-service.droidloom",
+  "binary": "/vendor/bin/hw/android.hardware.graphics.composer3-service.larksdroid",
   "binder_instance": "android.hardware.graphics.composer3.IComposer/default",
-  "rust_core": "graphics/droidloom-composer",
-  "rust_denial_protocol": "graphics/droidloom-denial-protocol",
-  "rust_denial_ipc": "graphics/droidloom-denial-ipc",
-  "rust_minigbm_parser": "graphics/droidloom-minigbm",
-  "rust_composer_aidl": "graphics/droidloom-composer-aidl",
-  "rust_service": "graphics/droidloom-composer-service",
+  "rust_core": "graphics/larksdroid-composer",
+  "rust_larks_protocol": "graphics/larksdroid-larks-protocol",
+  "rust_larks_ipc": "graphics/larksdroid-larks-ipc",
+  "rust_minigbm_parser": "graphics/larksdroid-minigbm",
+  "rust_composer_aidl": "graphics/larksdroid-composer-aidl",
+  "rust_service": "graphics/larksdroid-composer-service",
   "aidl_lock": "android/hardware/composer/aidl-lock.json",
   "service_integration": {
     "binder_registration_implemented": true,
-    "denial_handshake_and_event_pump_implemented": true,
+    "larks_handshake_and_event_pump_implemented": true,
     "task_identity_reservation_implemented": true,
     "android_task_bridge_implemented": true,
     "product_packaged": true,
@@ -31,12 +31,12 @@
     "delegated_device_layers": false
   },
   "transport": {
-    "wire": "denial_droidloom_native_v1_over_unix_sock_seqpacket",
+    "wire": "larks_larksdroid_native_v1_over_unix_sock_seqpacket",
     "buffer": "cached_dmabuf_registration_with_scm_rights",
     "synchronization": "shared_drm_syncobj_acquire_and_release_timelines",
     "steady_state_present_descriptors": 0,
-    "presentation": "denial_native_monotonic_feedback",
-    "task_policy": "one_denial_task_object_per_android_task"
+    "presentation": "larks_native_monotonic_feedback",
+    "task_policy": "one_larks_task_object_per_android_task"
   },
   "allocator_mapper": {
     "allocator": "android.hardware.graphics.allocator-service.minigbm",

@@ -258,10 +258,10 @@ index 0d27a09..c0a4bbd 100644
 -            for (const auto& log : occlusionInfo.debugInfo) {
 -                ALOGD("%s", log.c_str());
 +    // Ordinary Android input must honor Android's own stacking and occlusion
-+    // policy. A Droidloom event is different: Denial has already hit-tested
++    // policy. A LarksDroid event is different: Larks has already hit-tested
 +    // its native window and supplied the exact application token. Android's
 +    // flattened full-screen stack is not the visible host z-order, so applying
-+    // it here would reject legitimate input to every Droidloom window except
++    // it here would reject legitimate input to every LarksDroid window except
 +    // whichever Android task happens to be internally topmost.
 +    const bool hasExternalApplicationTarget =
 +            motionEntry.injectionState != nullptr &&

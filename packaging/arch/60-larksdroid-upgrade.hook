@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = larksdroid-runtime
+Target = larksdroid-image
+
+[Action]
+Description = Stopping LarksDroid before replacing its runtime and Android images...
+When = PreTransaction
+Exec = /usr/lib/larksdroid/larksdroid-package-helper before-upgrade
+AbortOnFail

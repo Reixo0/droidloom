@@ -1,9 +1,9 @@
 From 0000000000000000000000000000000000000005 Mon Sep 17 00:00:00 2001
-From: Droidloom <droidloom@localhost>
+From: LarksDroid <larksdroid@localhost>
 Date: Sat, 15 Aug 2026 21:15:00 +0200
 Subject: [PATCH] frameworks/base: do not install ext in vendor-only builds
 
-Droidloom reuses the exact ext.jar from its pinned official system image and
+LarksDroid reuses the exact ext.jar from its pinned official system image and
 builds only a matching vendor partition.  Mark the local sparse-tree copy
 uninstallable so Kati does not require a dex artifact for this unrelated
 system module whose transitive source projects are deliberately absent.

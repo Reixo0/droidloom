@@ -1,9 +1,9 @@
 package {
-    default_applicable_licenses: ["droidloom_license"],
+    default_applicable_licenses: ["larksdroid_license"],
 }
 
 license {
-    name: "droidloom_license",
+    name: "larksdroid_license",
     visibility: [":__subpackages__"],
     license_kinds: ["SPDX-license-identifier-GPL-3.0-or-later"],
     license_text: ["LICENSE", "LICENSES/GPL-3.0-or-later.txt"],
@@ -12,33 +12,33 @@ license {
 // system_server keeps its Java WindowManagerPolicy interface; all native policy
 // decisions execute synchronously in Rust, without another Binder/socket hop.
 filegroup {
-    name: "droidloom-window-policy-sources",
-    srcs: ["android/framework/droidloom-window-policy/java/**/*.java"],
+    name: "larksdroid-window-policy-sources",
+    srcs: ["android/framework/larksdroid-window-policy/java/**/*.java"],
     visibility: ["//frameworks/base/services:__subpackages__"],
 }
 
 rust_ffi_static {
-    name: "libdroidloom_window_policy",
-    crate_name: "droidloom_window_policy",
-    crate_root: "android/framework/droidloom-window-policy/src/lib.rs",
+    name: "liblarksdroid_window_policy",
+    crate_name: "larksdroid_window_policy",
+    crate_root: "android/framework/larksdroid-window-policy/src/lib.rs",
     edition: "2021",
     prefer_rlib: true,
     visibility: ["//frameworks/native/services/inputflinger"],
-    rustlibs: ["libdroidloom_denial_ipc", "libdroidloom_task_control", "libdroidloom_input_protocol", "liblibc"],
+    rustlibs: ["liblarksdroid_larks_ipc", "liblarksdroid_task_control", "liblarksdroid_input_protocol", "liblibc"],
 }
 
 filegroup {
-    name: "droidloom-task-jni-sources",
-    srcs: ["android/framework/droidloom-window-policy/jni/*.cpp"],
+    name: "larksdroid-task-jni-sources",
+    srcs: ["android/framework/larksdroid-window-policy/jni/*.cpp"],
     visibility: ["//frameworks/native/services/inputflinger"],
 }
 
 android_app {
-    name: "DroidloomIME",
-    manifest: "android/framework/droidloom-ime/AndroidManifest.xml",
-    srcs: ["android/framework/droidloom-ime/src/**/*.java",
+    name: "LarksDroidIME",
+    manifest: "android/framework/larksdroid-ime/AndroidManifest.xml",
+    srcs: ["android/framework/larksdroid-ime/src/**/*.java",
         "android/framework/host-channels/src/**/*.java"],
-    resource_dirs: ["android/framework/droidloom-ime/res"],
+    resource_dirs: ["android/framework/larksdroid-ime/res"],
     sdk_version: "37",
     min_sdk_version: "31",
     certificate: "testkey",
@@ -49,10 +49,10 @@ android_app {
 }
 
 android_app {
-    name: "DroidloomHome",
-    manifest: "android/framework/droidloom-home/AndroidManifest.xml",
-    srcs: ["android/framework/droidloom-home/src/**/*.java"],
-    resource_dirs: ["android/framework/droidloom-home/res"],
+    name: "LarksDroidHome",
+    manifest: "android/framework/larksdroid-home/AndroidManifest.xml",
+    srcs: ["android/framework/larksdroid-home/src/**/*.java"],
+    resource_dirs: ["android/framework/larksdroid-home/res"],
     sdk_version: "37",
     min_sdk_version: "31",
     certificate: "testkey",
@@ -62,11 +62,11 @@ android_app {
 }
 
 android_app {
-    name: "DroidloomSystemUI",
-    manifest: "android/framework/droidloom-systemui/AndroidManifest.xml",
-    srcs: ["android/framework/droidloom-systemui/src/**/*.java",
+    name: "LarksDroidSystemUI",
+    manifest: "android/framework/larksdroid-systemui/AndroidManifest.xml",
+    srcs: ["android/framework/larksdroid-systemui/src/**/*.java",
         "android/framework/host-channels/src/**/*.java",
-        "android/framework/cpu-placement/src/com/android/droidloom/runtime/CpuPlacement.java"],
+        "android/framework/cpu-placement/src/com/android/larksdroid/runtime/CpuPlacement.java"],
     resource_dirs: [],
     platform_apis: true,
     system_ext_specific: true,
@@ -79,14 +79,14 @@ android_app {
 
 // Runs without an Activity or UI event, under app_process as Android shell.
 java_library {
-    name: "DroidloomSystemUIProbe",
+    name: "LarksDroidSystemUIProbe",
     srcs: [
-        "android/framework/droidloom-systemui/src/com/android/systemui/StatusBarCallbacks.java",
-        "android/framework/droidloom-systemui/src/com/android/systemui/Unsupported.java",
-        "android/framework/droidloom-systemui/src/com/android/systemui/biometrics/*.java",
-        "android/framework/droidloom-systemui/src/com/android/systemui/compat/*.java",
-        "android/framework/droidloom-systemui/tests/CallbacksProbe.java",
-        "android/framework/droidloom-systemui/tests/ChannelsProbe.java",
+        "android/framework/larksdroid-systemui/src/com/android/systemui/StatusBarCallbacks.java",
+        "android/framework/larksdroid-systemui/src/com/android/systemui/Unsupported.java",
+        "android/framework/larksdroid-systemui/src/com/android/systemui/biometrics/*.java",
+        "android/framework/larksdroid-systemui/src/com/android/systemui/compat/*.java",
+        "android/framework/larksdroid-systemui/tests/CallbacksProbe.java",
+        "android/framework/larksdroid-systemui/tests/ChannelsProbe.java",
         "android/framework/host-channels/src/**/*.java",
     ],
     installable: true,
@@ -96,13 +96,13 @@ java_library {
 }
 
 // Safe, Binder-independent state used by the Android Composer service. These
-// modules are vendor-only: Droidloom reuses the pinned AOSP system partitions
+// modules are vendor-only: LarksDroid reuses the pinned AOSP system partitions
 // and builds its own vendor partition.
 rust_library {
-    name: "libdroidloom_transport",
-    apex_available: ["//apex_available:platform", "com.android.hardware.audio.droidloom"],
-    crate_name: "droidloom_transport",
-    crate_root: "graphics/droidloom-transport/src/lib.rs",
+    name: "liblarksdroid_transport",
+    apex_available: ["//apex_available:platform", "com.android.hardware.audio.larksdroid"],
+    crate_name: "larksdroid_transport",
+    crate_root: "graphics/larksdroid-transport/src/lib.rs",
     edition: "2021",
     vendor_available: true,
     rustlibs: [
@@ -112,84 +112,84 @@ rust_library {
 }
 
 // Composer V5 service entry point. Android init owns the privileged lifecycle
-// socket while the Droidloom runtime supplies the private Denial endpoint and
+// socket while the LarksDroid runtime supplies the private Larks endpoint and
 // render node inside the cell's restricted /dev.
 rust_binary {
-    name: "android.hardware.graphics.composer3-service.droidloom",
-    crate_name: "droidloom_composer_service",
-    crate_root: "graphics/droidloom-composer-service/src/main.rs",
+    name: "android.hardware.graphics.composer3-service.larksdroid",
+    crate_name: "larksdroid_composer_service",
+    crate_root: "graphics/larksdroid-composer-service/src/main.rs",
     edition: "2021",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-composer.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-composer.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-composer.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-composer.xml"],
     rustlibs: [
         "android.hardware.graphics.composer3-V5-rust",
         "libbinder_rs",
-        "libdroidloom_composer",
-        "libdroidloom_composer_aidl",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_denial_protocol",
-        "libdroidloom_input_protocol",
-        "libdroidloom_minigbm",
-        "libdroidloom_syncobj",
-        "libdroidloom_surface_bridge",
-        "libdroidloom_task_control",
-        "libdroidloom_transport",
+        "liblarksdroid_composer",
+        "liblarksdroid_composer_aidl",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_larks_protocol",
+        "liblarksdroid_input_protocol",
+        "liblarksdroid_minigbm",
+        "liblarksdroid_syncobj",
+        "liblarksdroid_surface_bridge",
+        "liblarksdroid_task_control",
+        "liblarksdroid_transport",
     ],
 }
 
 // Power AIDL V7 service. Hint sessions and interaction boosts become
 // utilization floors on the sessions' threads; see docs/architecture.md.
 rust_library {
-    name: "libdroidloom_power",
-    crate_name: "droidloom_power",
-    crate_root: "android/power/droidloom-power/src/lib.rs",
+    name: "liblarksdroid_power",
+    crate_name: "larksdroid_power",
+    crate_root: "android/power/larksdroid-power/src/lib.rs",
     edition: "2024",
     vendor: true,
     rustlibs: ["liblibc"],
 }
 
 rust_binary {
-    name: "android.hardware.power-service.droidloom",
-    crate_name: "droidloom_power_service",
-    crate_root: "android/power/droidloom-power-service/src/main.rs",
+    name: "android.hardware.power-service.larksdroid",
+    crate_name: "larksdroid_power_service",
+    crate_root: "android/power/larksdroid-power-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-power.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-power.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-power.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-power.xml"],
     rustlibs: [
         "android.hardware.power-V7-rust",
         "libbinder_rs",
-        "libdroidloom_power",
+        "liblarksdroid_power",
     ],
 }
 
 // GNSS AIDL V7 service: the host user's location (geoclue, through
-// droidloom-location) as Android's GPS.
+// larksdroid-location) as Android's GPS.
 rust_library {
-    name: "libdroidloom_location_protocol",
-    crate_name: "droidloom_location_protocol",
-    crate_root: "runtime/droidloom-location-protocol/src/lib.rs",
+    name: "liblarksdroid_location_protocol",
+    crate_name: "larksdroid_location_protocol",
+    crate_root: "runtime/larksdroid-location-protocol/src/lib.rs",
     edition: "2024",
     vendor: true,
 }
 
 rust_binary {
-    name: "android.hardware.gnss-service.droidloom",
-    crate_name: "droidloom_gnss_service",
-    crate_root: "android/location/droidloom-gnss-service/src/main.rs",
+    name: "android.hardware.gnss-service.larksdroid",
+    crate_name: "larksdroid_gnss_service",
+    crate_root: "android/location/larksdroid-gnss-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-gnss.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-gnss.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-gnss.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-gnss.xml"],
     rustlibs: [
         "android.hardware.gnss-V7-rust",
         "libbinder_rs",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_location_protocol",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_location_protocol",
         "liblibc",
     ],
 }
@@ -197,14 +197,14 @@ rust_binary {
 // NFC AIDL V2 service: raw NCI between Android's NFC stack and the host
 // controller's /dev/nfc-nci.
 rust_binary {
-    name: "android.hardware.nfc-service.droidloom",
-    crate_name: "droidloom_nfc_service",
-    crate_root: "android/nfc/droidloom-nfc-service/src/main.rs",
+    name: "android.hardware.nfc-service.larksdroid",
+    crate_name: "larksdroid_nfc_service",
+    crate_root: "android/nfc/larksdroid-nfc-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-nfc.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-nfc.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-nfc.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-nfc.xml"],
     rustlibs: [
         "android.hardware.nfc-V2-rust",
         "libbinder_rs",
@@ -213,30 +213,30 @@ rust_binary {
 }
 
 // Sensors AIDL V3 service: the host user's sensors (steinerd, through
-// droidloom-sensors) as Android's.
+// larksdroid-sensors) as Android's.
 rust_library {
-    name: "libdroidloom_sensors_protocol",
-    crate_name: "droidloom_sensors_protocol",
-    crate_root: "runtime/droidloom-sensors-protocol/src/lib.rs",
+    name: "liblarksdroid_sensors_protocol",
+    crate_name: "larksdroid_sensors_protocol",
+    crate_root: "runtime/larksdroid-sensors-protocol/src/lib.rs",
     edition: "2024",
     vendor: true,
 }
 
 rust_binary {
-    name: "android.hardware.sensors-service.droidloom",
-    crate_name: "droidloom_sensors_service",
-    crate_root: "android/sensors/droidloom-sensors-service/src/main.rs",
+    name: "android.hardware.sensors-service.larksdroid",
+    crate_name: "larksdroid_sensors_service",
+    crate_root: "android/sensors/larksdroid-sensors-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-sensors.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-sensors.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-sensors.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-sensors.xml"],
     rustlibs: [
         "android.hardware.common.fmq-V1-rust",
         "android.hardware.sensors-V3-rust",
         "libbinder_rs",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_sensors_protocol",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_sensors_protocol",
         "libfmq_rust",
         "liblibc",
     ],
@@ -251,13 +251,13 @@ rust_binary {
 // Codec2 AIDL IComponentStore/default on the host's V4L2 stateful decoders
 // (external/v4l2_codec2's store; its own service is HIDL only).
 cc_binary {
-    name: "android.hardware.media.c2-service.droidloom-v4l2",
+    name: "android.hardware.media.c2-service.larksdroid-v4l2",
     vendor: true,
     relative_install_path: "hw",
     defaults: ["libcodec2-aidl-defaults"],
     srcs: ["android/media/codec2-v4l2/service.cpp"],
-    init_rc: ["android/device/droidloom_arm64/droidloom-codec2.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-codec2.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-codec2.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-codec2.xml"],
     shared_libs: [
         // Namespaced: referenced by its soong_namespace directory.
         "//external/v4l2_codec2:libv4l2_codec2_v4l2",
@@ -268,11 +268,11 @@ cc_binary {
         "libutils",
     ],
     header_libs: ["libcodec2_internal"],
-    required: ["droidloom-media-codecs-c2"],
+    required: ["larksdroid-media-codecs-c2"],
 }
 
 prebuilt_etc {
-    name: "droidloom-media-codecs-c2",
+    name: "larksdroid-media-codecs-c2",
     vendor: true,
     src: "android/media/codec2-v4l2/media_codecs_c2.xml",
     filename: "media_codecs_c2.xml",
@@ -281,60 +281,60 @@ prebuilt_etc {
 // Records between the vibrator, camera and fingerprint HALs and the host
 // user's device broker, which reaches hapticd, braun and fprintd.
 rust_library {
-    name: "libdroidloom_device_protocol",
-    crate_name: "droidloom_device_protocol",
-    crate_root: "runtime/droidloom-device-protocol/src/lib.rs",
+    name: "liblarksdroid_device_protocol",
+    crate_name: "larksdroid_device_protocol",
+    crate_root: "runtime/larksdroid-device-protocol/src/lib.rs",
     edition: "2024",
     vendor: true,
 }
 
 // Vibrator AIDL V4 service: effects and compositions as hapticd patterns.
 rust_library {
-    name: "libdroidloom_haptics",
-    crate_name: "droidloom_haptics",
-    crate_root: "android/haptics/droidloom-haptics/src/lib.rs",
+    name: "liblarksdroid_haptics",
+    crate_name: "larksdroid_haptics",
+    crate_root: "android/haptics/larksdroid-haptics/src/lib.rs",
     edition: "2024",
     vendor: true,
-    rustlibs: ["libdroidloom_device_protocol"],
+    rustlibs: ["liblarksdroid_device_protocol"],
 }
 
 rust_binary {
-    name: "android.hardware.vibrator-service.droidloom",
-    crate_name: "droidloom_haptics_service",
-    crate_root: "android/haptics/droidloom-haptics-service/src/main.rs",
+    name: "android.hardware.vibrator-service.larksdroid",
+    crate_name: "larksdroid_haptics_service",
+    crate_root: "android/haptics/larksdroid-haptics-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-haptics.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-haptics.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-haptics.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-haptics.xml"],
     rustlibs: [
         "android.hardware.vibrator-V4-rust",
         "libbinder_rs",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_device_protocol",
-        "libdroidloom_haptics",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_device_protocol",
+        "liblarksdroid_haptics",
     ],
 }
 
 // Camera provider AIDL V4 service: braun's cameras, previews and photos.
 rust_library {
-    name: "libdroidloom_camera",
-    crate_name: "droidloom_camera",
-    crate_root: "android/camera/droidloom-camera/src/lib.rs",
+    name: "liblarksdroid_camera",
+    crate_name: "larksdroid_camera",
+    crate_root: "android/camera/larksdroid-camera/src/lib.rs",
     edition: "2024",
     vendor: true,
-    rustlibs: ["libdroidloom_device_protocol"],
+    rustlibs: ["liblarksdroid_device_protocol"],
 }
 
 rust_binary {
-    name: "android.hardware.camera.provider-service.droidloom",
-    crate_name: "droidloom_camera_service",
-    crate_root: "android/camera/droidloom-camera-service/src/main.rs",
+    name: "android.hardware.camera.provider-service.larksdroid",
+    crate_name: "larksdroid_camera_service",
+    crate_root: "android/camera/larksdroid-camera-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-camera.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-camera.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-camera.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-camera.xml"],
     rustlibs: [
         "android.hardware.camera.common-V1-rust",
         "android.hardware.camera.device-V4-rust",
@@ -343,10 +343,10 @@ rust_binary {
         "android.hardware.common.fmq-V1-rust",
         "android.hardware.graphics.common-V7-rust",
         "libbinder_rs",
-        "libdroidloom_camera",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_device_protocol",
-        "libdroidloom_minigbm",
+        "liblarksdroid_camera",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_device_protocol",
+        "liblarksdroid_minigbm",
         "liblibc",
     ],
 }
@@ -355,22 +355,22 @@ rust_binary {
 // HMAC key with the service, which signs password and fingerprint tokens with
 // it; the fingerprint reader is the host user's fprintd, through the broker.
 rust_library {
-    name: "libdroidloom_authentication",
-    crate_name: "droidloom_authentication",
-    crate_root: "android/authentication/droidloom-authentication/src/lib.rs",
+    name: "liblarksdroid_authentication",
+    crate_name: "larksdroid_authentication",
+    crate_root: "android/authentication/larksdroid-authentication/src/lib.rs",
     edition: "2024",
     vendor: true,
 }
 
 rust_binary {
-    name: "droidloom-authentication-service",
-    crate_name: "droidloom_authentication_service",
-    crate_root: "android/authentication/droidloom-authentication-service/src/main.rs",
+    name: "larksdroid-authentication-service",
+    crate_name: "larksdroid_authentication_service",
+    crate_root: "android/authentication/larksdroid-authentication-service/src/main.rs",
     edition: "2024",
     vendor: true,
     relative_install_path: "hw",
-    init_rc: ["android/device/droidloom_arm64/droidloom-authentication.rc"],
-    vintf_fragments: ["android/device/droidloom_arm64/droidloom-authentication.xml"],
+    init_rc: ["android/device/larksdroid_arm64/larksdroid-authentication.rc"],
+    vintf_fragments: ["android/device/larksdroid_arm64/larksdroid-authentication.xml"],
     rustlibs: [
         "android.hardware.biometrics.common-V4-rust",
         "android.hardware.biometrics.fingerprint-V5-rust",
@@ -380,9 +380,9 @@ rust_binary {
         "android.hardware.security.secureclock-V1-rust",
         "android.hardware.security.sharedsecret-V1-rust",
         "libbinder_rs",
-        "libdroidloom_authentication",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_device_protocol",
+        "liblarksdroid_authentication",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_device_protocol",
         "libkmr_common",
         "libkmr_crypto_boring",
         "libkmr_wire",
@@ -390,11 +390,11 @@ rust_binary {
     ],
 }
 
-// Safe fixed-record encoder used after Denial has selected one Android task.
+// Safe fixed-record encoder used after Larks has selected one Android task.
 rust_library {
-    name: "libdroidloom_input_protocol",
-    crate_name: "droidloom_input_protocol",
-    crate_root: "graphics/droidloom-input-protocol/src/lib.rs",
+    name: "liblarksdroid_input_protocol",
+    crate_name: "larksdroid_input_protocol",
+    crate_root: "graphics/larksdroid-input-protocol/src/lib.rs",
     edition: "2021",
     vendor_available: true,
     // Link the codec directly into the Composer sender and InputFlinger receiver
@@ -404,9 +404,9 @@ rust_library {
 }
 
 prebuilt_etc {
-    name: "droidloom-framework-init",
-    src: "android/framework/droidloom-window-policy/droidloom-framework.rc",
-    filename: "droidloom-framework.rc",
+    name: "larksdroid-framework-init",
+    src: "android/framework/larksdroid-window-policy/larksdroid-framework.rc",
+    filename: "larksdroid-framework.rc",
     sub_dir: "init",
     vendor: true,
 }
@@ -414,9 +414,9 @@ prebuilt_etc {
 // Low-frequency privileged lifecycle protocol. This reserves/configures a
 // dedicated display before app launch, then binds the real Android task ID.
 rust_library {
-    name: "libdroidloom_task_control",
-    crate_name: "droidloom_task_control",
-    crate_root: "graphics/droidloom-task-control/src/lib.rs",
+    name: "liblarksdroid_task_control",
+    crate_name: "larksdroid_task_control",
+    crate_root: "graphics/larksdroid-task-control/src/lib.rs",
     edition: "2021",
     vendor_available: true,
     rustlibs: [
@@ -428,9 +428,9 @@ rust_library {
 // is enforced outside Android; this keeps ActivityManager non-blocking without
 // claiming or implementing process-killing policy inside the guest.
 rust_binary {
-    name: "droidloom-lmkd-compat",
-    crate_name: "droidloom_lmkd_compat",
-    crate_root: "android/lmkd-compat/droidloom-lmkd-compat.rs",
+    name: "larksdroid-lmkd-compat",
+    crate_name: "larksdroid_lmkd_compat",
+    crate_root: "android/lmkd-compat/larksdroid-lmkd-compat.rs",
     edition: "2021",
     vendor: true,
     rustlibs: ["liblibc"],
@@ -438,29 +438,29 @@ rust_binary {
 
 // Development-only compatibility boundary for host kernels that cannot mount
 // an otherwise valid APEX payload filesystem. The supervisor projects an
-// already-verified classpath subset below /droidloom; this one-shot bind
+// already-verified classpath subset below /larksdroid; this one-shot bind
 // mounts it below /apex before delegating to Android's derive_classpath.
 rust_binary {
-    name: "droidloom-classpath-wrapper",
-    crate_name: "droidloom_classpath_wrapper",
-    crate_root: "android/runtime/droidloom-classpath-wrapper/src/main.rs",
+    name: "larksdroid-classpath-wrapper",
+    crate_name: "larksdroid_classpath_wrapper",
+    crate_root: "android/runtime/larksdroid-classpath-wrapper/src/main.rs",
     edition: "2021",
     vendor: true,
     rustlibs: ["liblibc"],
 }
 
-// Versioned Denial-native SOCK_SEQPACKET codec. The socket/SCM_RIGHTS adapter
+// Versioned Larks-native SOCK_SEQPACKET codec. The socket/SCM_RIGHTS adapter
 // stays platform-specific; this safe module validates every byte, bound, and
 // descriptor role before either side mutates compositor state.
 rust_library {
-    name: "libdroidloom_denial_protocol",
-    apex_available: ["//apex_available:platform", "com.android.hardware.audio.droidloom"],
-    crate_name: "droidloom_denial_protocol",
-    crate_root: "graphics/droidloom-denial-protocol/src/lib.rs",
+    name: "liblarksdroid_larks_protocol",
+    apex_available: ["//apex_available:platform", "com.android.hardware.audio.larksdroid"],
+    crate_name: "larksdroid_larks_protocol",
+    crate_root: "graphics/larksdroid-larks-protocol/src/lib.rs",
     edition: "2021",
     vendor_available: true,
     rustlibs: [
-        "libdroidloom_transport",
+        "liblarksdroid_transport",
         "libthiserror",
     ],
 }
@@ -469,14 +469,14 @@ rust_library {
 // sendmsg/recvmsg and ancillary parsing; its public boundary owns every
 // received FD and pairs it with a role from the safe protocol codec.
 rust_library {
-    name: "libdroidloom_denial_ipc",
-    apex_available: ["//apex_available:platform", "com.android.hardware.audio.droidloom"],
-    crate_name: "droidloom_denial_ipc",
-    crate_root: "graphics/droidloom-denial-ipc/src/lib.rs",
+    name: "liblarksdroid_larks_ipc",
+    apex_available: ["//apex_available:platform", "com.android.hardware.audio.larksdroid"],
+    crate_name: "larksdroid_larks_ipc",
+    crate_root: "graphics/larksdroid-larks-ipc/src/lib.rs",
     edition: "2021",
     vendor_available: true,
     rustlibs: [
-        "libdroidloom_denial_protocol",
+        "liblarksdroid_larks_protocol",
         "liblibc",
         "libthiserror",
     ],
@@ -485,47 +485,47 @@ rust_library {
 // Audio shares sealed sample pools with a separate host-user PipeWire broker.
 // The HAL links this client statically; PipeWire is never linked into Android.
 rust_library {
-    name: "libdroidloom_audio_protocol",
-    crate_name: "droidloom_audio_protocol",
-    crate_root: "runtime/droidloom-audio-protocol/src/lib.rs",
+    name: "liblarksdroid_audio_protocol",
+    crate_name: "larksdroid_audio_protocol",
+    crate_root: "runtime/larksdroid-audio-protocol/src/lib.rs",
     edition: "2021",
     vendor: true,
     prefer_rlib: true,
-    apex_available: ["//apex_available:platform", "com.android.hardware.audio.droidloom"],
-    rustlibs: ["libdroidloom_denial_ipc", "liblibc"],
+    apex_available: ["//apex_available:platform", "com.android.hardware.audio.larksdroid"],
+    rustlibs: ["liblarksdroid_larks_ipc", "liblibc"],
 }
 
 rust_ffi_static {
-    name: "libdroidloom_audio_client",
+    name: "liblarksdroid_audio_client",
     prefer_rlib: true,
-    crate_name: "droidloom_audio_client",
-    crate_root: "android/audio/droidloom-audio-client/src/lib.rs",
+    crate_name: "larksdroid_audio_client",
+    crate_root: "android/audio/larksdroid-audio-client/src/lib.rs",
     edition: "2021",
     vendor: true,
-    apex_available: ["//apex_available:platform", "com.android.hardware.audio.droidloom"],
-    export_include_dirs: ["android/audio/droidloom-audio-client/include"],
-    rustlibs: ["libdroidloom_audio_protocol", "liblibc"],
+    apex_available: ["//apex_available:platform", "com.android.hardware.audio.larksdroid"],
+    export_include_dirs: ["android/audio/larksdroid-audio-client/include"],
+    rustlibs: ["liblarksdroid_audio_protocol", "liblibc"],
 }
 
-// Shared DRM syncobj timeline operations for the Android Composer and Denial
+// Shared DRM syncobj timeline operations for the Android Composer and Larks
 // endpoint. This wraps opaque task timelines and sync_file point transfers;
 // Android never receives a KMS/card node.
 rust_library {
-    name: "libdroidloom_cpu_placement",
-    crate_name: "droidloom_cpu_placement",
-    crate_root: "runtime/droidloom-cpu-placement/src/lib.rs",
+    name: "liblarksdroid_cpu_placement",
+    crate_name: "larksdroid_cpu_placement",
+    crate_root: "runtime/larksdroid-cpu-placement/src/lib.rs",
     edition: "2024",
     vendor_available: true,
     rustlibs: ["liblibc"],
 }
 
 rust_library {
-    name: "libdroidloom_syncobj",
-    crate_name: "droidloom_syncobj",
-    crate_root: "graphics/droidloom-syncobj/src/lib.rs",
+    name: "liblarksdroid_syncobj",
+    crate_name: "larksdroid_syncobj",
+    crate_root: "graphics/larksdroid-syncobj/src/lib.rs",
     edition: "2021",
     vendor: true,
-    rlibs: ["libdroidloom_cpu_placement", "libdroidloom_timing"],
+    rlibs: ["liblarksdroid_cpu_placement", "liblarksdroid_timing"],
     rustlibs: [
         "libdrm_rust",
         "liblibc",
@@ -534,72 +534,72 @@ rust_library {
 }
 
 rust_library {
-    name: "libdroidloom_timing",
-    crate_name: "droidloom_timing",
-    crate_root: "runtime/droidloom-timing/src/lib.rs",
+    name: "liblarksdroid_timing",
+    crate_name: "larksdroid_timing",
+    crate_root: "runtime/larksdroid-timing/src/lib.rs",
     edition: "2024",
     vendor_available: true,
-    rlibs: ["libdroidloom_cpu_placement"],
+    rlibs: ["liblarksdroid_cpu_placement"],
     // The Android timing adapter calls bionic directly. It must not embed a
     // libc Rust rlib alongside syncobj/drm's existing libc Rust dylib.
     shared_libs: ["liblog"],
 }
 
 rust_ffi_static {
-    name: "libdroidloom_frame_timing",
-    crate_name: "droidloom_frame_timing",
-    crate_root: "runtime/droidloom-timing/src/lib.rs",
+    name: "liblarksdroid_frame_timing",
+    crate_name: "larksdroid_frame_timing",
+    crate_root: "runtime/larksdroid-timing/src/lib.rs",
     edition: "2024",
-    rlibs: ["libdroidloom_cpu_placement"],
+    rlibs: ["liblarksdroid_cpu_placement"],
     shared_libs: ["liblog"],
 }
 
 // Fixed-record, cell-private handoff used when SurfaceFlinger renders the
-// complete built-in display directly into a Denial-owned target.
+// complete built-in display directly into a Larks-owned target.
 rust_library {
-    name: "libdroidloom_surface_bridge",
-    crate_name: "droidloom_surface_bridge",
-    crate_root: "graphics/droidloom-surface-bridge/src/lib.rs",
+    name: "liblarksdroid_surface_bridge",
+    crate_name: "larksdroid_surface_bridge",
+    crate_root: "graphics/larksdroid-surface-bridge/src/lib.rs",
     edition: "2021",
     vendor: true,
     rustlibs: ["libthiserror"],
 }
 
 rust_library {
-    name: "libdroidloom_composer",
-    crate_name: "droidloom_composer",
-    crate_root: "graphics/droidloom-composer/src/lib.rs",
+    name: "liblarksdroid_composer",
+    crate_name: "larksdroid_composer",
+    crate_root: "graphics/larksdroid-composer/src/lib.rs",
     edition: "2021",
     vendor: true,
     rustlibs: [
-        "libdroidloom_denial_protocol",
-        "libdroidloom_transport",
+        "liblarksdroid_larks_protocol",
+        "liblarksdroid_transport",
         "libthiserror",
     ],
 }
 
 // Vulkan forwarding: Android's Vulkan driver for host GPUs without an Android
-// driver (NVIDIA). Every call is replayed by droidloom-gpu-server on the host
+// driver (NVIDIA). Every call is replayed by larksdroid-gpu-server on the host
 // driver; the cell's `forwarding` graphics pairing selects it through
 // ro.hardware.vulkan. See docs/gpu-forwarding.md.
 rust_library {
-    name: "libdroidloom_gpu_protocol",
-    crate_name: "droidloom_gpu_protocol",
-    crate_root: "graphics/droidloom-gpu-protocol/src/lib.rs",
+    name: "liblarksdroid_gpu_protocol",
+    crate_name: "larksdroid_gpu_protocol",
+    crate_root: "graphics/larksdroid-gpu-protocol/src/lib.rs",
     edition: "2024",
     vendor: true,
     rustlibs: ["liblibc"],
 }
 
 rust_ffi_static {
-    name: "libdroidloom_vulkan",
-    crate_name: "droidloom_vulkan",
-    crate_root: "android/gpu/droidloom-vulkan/src/lib.rs",
+    name: "liblarksdroid_vulkan",
+    crate_name: "larksdroid_vulkan",
+    crate_root: "android/gpu/larksdroid-vulkan/src/lib.rs",
     edition: "2024",
     vendor: true,
     rustlibs: [
-        "libdroidloom_gpu_protocol",
-        "libdroidloom_minigbm",
+        "liblarksdroid_gpu_protocol",
+        "liblarksdroid_minigbm",
         "liblibc",
     ],
 }
@@ -607,23 +607,23 @@ rust_ffi_static {
 // Rust shared libraries must be named lib<crate>.so; the HAL loader wants
 // vulkan.<ro.hardware.vulkan>.so.
 cc_library_shared {
-    name: "vulkan.droidloom",
+    name: "vulkan.larksdroid",
     vendor: true,
     relative_install_path: "hw",
-    whole_static_libs: ["libdroidloom_vulkan"],
+    whole_static_libs: ["liblarksdroid_vulkan"],
     shared_libs: ["liblog", "libnativewindow"],
 }
 
 // Exact parser for the pinned minigbm cros_gralloc_handle payload. Descriptor
 // ownership remains in the Binder-facing adapter.
 rust_library {
-    name: "libdroidloom_minigbm",
-    crate_name: "droidloom_minigbm",
-    crate_root: "graphics/droidloom-minigbm/src/lib.rs",
+    name: "liblarksdroid_minigbm",
+    crate_name: "larksdroid_minigbm",
+    crate_root: "graphics/larksdroid-minigbm/src/lib.rs",
     edition: "2021",
     vendor: true,
     rustlibs: [
-        "libdroidloom_transport",
+        "liblarksdroid_transport",
         "libthiserror",
     ],
 }
@@ -632,9 +632,9 @@ rust_library {
 // platform-independent state machine. Keeping this as a vendor module forces
 // Soong to select the vendor AIDL variant used by the eventual HAL service.
 rust_library {
-    name: "libdroidloom_composer_aidl",
-    crate_name: "droidloom_composer_aidl",
-    crate_root: "graphics/droidloom-composer-aidl/src/lib.rs",
+    name: "liblarksdroid_composer_aidl",
+    crate_name: "larksdroid_composer_aidl",
+    crate_root: "graphics/larksdroid-composer-aidl/src/lib.rs",
     edition: "2021",
     vendor: true,
     rustlibs: [
@@ -643,12 +643,12 @@ rust_library {
         "android.hardware.graphics.common-V7-rust",
         "android.hardware.graphics.composer3-V5-rust",
         "libbinder_rs",
-        "libdroidloom_composer",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_denial_protocol",
-        "libdroidloom_minigbm",
-        "libdroidloom_syncobj",
-        "libdroidloom_transport",
+        "liblarksdroid_composer",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_larks_protocol",
+        "liblarksdroid_minigbm",
+        "liblarksdroid_syncobj",
+        "liblarksdroid_transport",
         "libthiserror",
     ],
     shared_libs: [
@@ -661,9 +661,9 @@ rust_library {
 // AIDL types. These tests cover platform semantics that cannot be represented
 // by the host Cargo workspace, including SOLID_COLOR layer commands.
 rust_test {
-    name: "droidloom-composer-aidl-tests",
-    crate_name: "droidloom_composer_aidl_tests",
-    crate_root: "graphics/droidloom-composer-aidl/src/lib.rs",
+    name: "larksdroid-composer-aidl-tests",
+    crate_name: "larksdroid_composer_aidl_tests",
+    crate_root: "graphics/larksdroid-composer-aidl/src/lib.rs",
     edition: "2021",
     vendor: true,
     test_suites: ["general-tests"],
@@ -673,12 +673,12 @@ rust_test {
         "android.hardware.graphics.common-V7-rust",
         "android.hardware.graphics.composer3-V5-rust",
         "libbinder_rs",
-        "libdroidloom_composer",
-        "libdroidloom_denial_ipc",
-        "libdroidloom_denial_protocol",
-        "libdroidloom_minigbm",
-        "libdroidloom_syncobj",
-        "libdroidloom_transport",
+        "liblarksdroid_composer",
+        "liblarksdroid_larks_ipc",
+        "liblarksdroid_larks_protocol",
+        "liblarksdroid_minigbm",
+        "liblarksdroid_syncobj",
+        "liblarksdroid_transport",
         "libthiserror",
     ],
     shared_libs: [
@@ -689,9 +689,9 @@ rust_test {
 
 // Installed only by explicit clipboard validation, never by runtime packaging.
 android_app {
-    name: "DroidloomClipboardProbe",
-    manifest: "android/framework/droidloom-systemui/tests/clipboard-probe/AndroidManifest.xml",
-    srcs: ["android/framework/droidloom-systemui/tests/clipboard-probe/*.java"],
+    name: "LarksDroidClipboardProbe",
+    manifest: "android/framework/larksdroid-systemui/tests/clipboard-probe/AndroidManifest.xml",
+    srcs: ["android/framework/larksdroid-systemui/tests/clipboard-probe/*.java"],
     resource_dirs: [],
     platform_apis: true,
     certificate: "platform",
@@ -702,9 +702,9 @@ android_app {
 
 // Test-only notification producer, installed explicitly for integration validation.
 android_app {
-    name: "DroidloomNotificationProbe",
-    manifest: "android/framework/droidloom-systemui/tests/notification-probe/AndroidManifest.xml",
-    srcs: ["android/framework/droidloom-systemui/tests/notification-probe/*.java"],
+    name: "LarksDroidNotificationProbe",
+    manifest: "android/framework/larksdroid-systemui/tests/notification-probe/AndroidManifest.xml",
+    srcs: ["android/framework/larksdroid-systemui/tests/notification-probe/*.java"],
     resource_dirs: [],
     platform_apis: true,
     certificate: "platform",

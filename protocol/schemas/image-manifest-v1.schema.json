@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://droidloom.org/schemas/image-manifest-v1.schema.json",
-  "title": "Droidloom image manifest v1",
+  "$id": "https://larksdroid.org/schemas/image-manifest-v1.schema.json",
+  "title": "LarksDroid image manifest v1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -12,8 +12,8 @@
     "architecture",
     "aosp",
     "mesa",
-    "denial_protocol",
-    "denial_protocol_version",
+    "larks_protocol",
+    "larks_protocol_version",
     "artifacts",
     "features"
   ],
@@ -25,8 +25,8 @@
     "architecture": { "enum": ["aarch64", "x86_64"] },
     "aosp": { "$ref": "#/$defs/git_source" },
     "mesa": { "$ref": "#/$defs/archive_source" },
-    "denial_protocol": { "const": "denial_droidloom_native" },
-    "denial_protocol_version": { "const": 1 },
+    "larks_protocol": { "const": "larks_larksdroid_native" },
+    "larks_protocol_version": { "const": 1 },
     "artifacts": {
       "type": "array",
       "minItems": 3,

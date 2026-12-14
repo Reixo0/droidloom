@@ -1,9 +1,0 @@
-[Unit]
-Description=Droidloom private Android location endpoint
-PartOf=droidloom.service
-
-[Socket]
-ListenSequentialPacket=%t/droidloom/location.sock
-SocketMode=0666
-DirectoryMode=0700
-RemoveOnStop=true

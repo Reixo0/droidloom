@@ -1,0 +1,13 @@
+[Unit]
+Description=LarksDroid host sensor broker
+PartOf=larksdroid.service
+Requires=larksdroid-sensors.socket
+
+[Service]
+ExecStart=/usr/bin/larksdroid-sensors --socket %t/larksdroid/sensors.sock
+Restart=on-failure
+RestartSec=1
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+# As with audio, filesystem namespacing in a user unit would map only the host
+# user and hide the sensors HAL's UID from SO_PEERCRED.

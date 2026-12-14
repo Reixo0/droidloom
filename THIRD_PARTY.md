@@ -1,10 +1,10 @@
 # License scope and upstream notices
 
-Droidloom's original implementation, tools, configuration and documentation
-are licensed under GPL-3.0-or-later, as granted in LICENSE. Original Droidloom
+LarksDroid's original implementation, tools, configuration and documentation
+are licensed under GPL-3.0-or-later, as granted in LICENSE. Original LarksDroid
 additions carried in patches use the same license. Existing upstream code
 and copyright notices in the patched projects remain under their original
-licenses; applying a patch does not give Droidloom ownership of that code.
+licenses; applying a patch does not give LarksDroid ownership of that code.
 
 ## Retained licenses
 
@@ -21,10 +21,10 @@ licenses; applying a patch does not give Droidloom ownership of that code.
 - Android/AOSP code, interfaces, base images and upstream build recipes retain
   their individual licenses, predominantly Apache-2.0 and BSD/MIT variants.
   The copied
-  `android/device/droidloom_arm64/android.software.activities_on_secondary_displays.xml`
+  `android/device/larksdroid_arm64/android.software.activities_on_secondary_displays.xml`
   retains its Android Open Source Project copyright and Apache-2.0 notice.
   The audio APEX recipe preserves the upstream Apache license alongside
-  Droidloom's GPL-covered changes.
+  LarksDroid's GPL-covered changes.
   The Java WindowManager policy adapter follows the pinned PhoneWindowManager
   window-type classification and framework lifecycle contracts; its retained
   AOSP portions carry their Apache-2.0 notice. The Rust policy/task engine, its
@@ -37,7 +37,7 @@ licenses; applying a patch does not give Droidloom ownership of that code.
 - Cargo dependencies retain their published license expressions and notices.
   The audio broker also uses the host distribution's PipeWire/SPA development
   headers and shared library under their upstream terms. Its narrow C ABI adapter
-  is original Droidloom code; PipeWire is not vendored or linked into Android.
+  is original LarksDroid code; PipeWire is not vendored or linked into Android.
   The Rust package workflow collects their supplied license/copyright files
   and an inventory from locked Cargo metadata. This inventory includes
   workspace build/test and platform dependencies as well as runtime libraries;
@@ -47,21 +47,21 @@ licenses; applying a patch does not give Droidloom ownership of that code.
   `supplemental/` directories. r-efi's supplied AUTHORS file contains its
   MIT terms and copyright notices and is retained as well.
 - These interface definitions retain their existing MIT terms:
-  `protocol/denial-frame-timeline-v1.xml`,
-  `graphics/droidloom-wayland/protocol/denial-text-input-panel-v1.xml`,
-  `graphics/droidloom-wayland/protocol/denial-insets-v1.xml`, and
-  `runtime/droidloom-devices/protocol/denial-fingerprint-verify-v1.xml`.
+  `protocol/larks-frame-timeline-v1.xml`,
+  `graphics/larksdroid-wayland/protocol/larks-text-input-panel-v1.xml`,
+  `graphics/larksdroid-wayland/protocol/larks-insets-v1.xml`, and
+  `runtime/larksdroid-devices/protocol/larks-fingerprint-verify-v1.xml`.
   Their copyright holders are recorded in the files. The interface license
-  does not change the GPL license of Droidloom's implementation.
+  does not change the GPL license of LarksDroid's implementation.
 - Android applications installed by users, including WhatsApp, remain under
-  their own terms. They are not part of the Droidloom source license.
+  their own terms. They are not part of the LarksDroid source license.
 
 The license texts in LICENSES are provided verbatim. Their presence does not
-offer alternative licenses for Droidloom's GPL-covered implementation.
+offer alternative licenses for LarksDroid's GPL-covered implementation.
 
 ## Binary distribution
 
-The optional `droidloom-gapps` workflow imports a user-supplied LiteGapps archive.
+The optional `larksdroid-gapps` workflow imports a user-supplied LiteGapps archive.
 Google APKs retain their separate proprietary terms. LiteGapps' installer license
 does not license Google's APKs. The workflow records source and APK hashes,
 preserves signer identity and includes the supplied notices; it does not grant
@@ -69,15 +69,15 @@ redistribution rights or establish Google device certification. Keep these local
 payloads out of source control and resolve distribution rights independently
 before publishing a package containing them.
 
-Both pacman packages include Droidloom's LICENSE, the full GPLv3 text and this
+Both pacman packages include LarksDroid's LICENSE, the full GPLv3 text and this
 scope document under `/usr/share/licenses/<package>/`. The runtime package also
 includes the Cargo dependency notices under `rust/`. The image package retains
 the Android notice catalog and Mesa license material.
 
 Distribute GPL-covered binaries with access to their complete corresponding
 source under GPLv3 section 6, including the applicable upstream sources,
-Droidloom modifications and build/install tooling. A source tag containing
-only Droidloom's patches is not, by itself, the complete source for all covered
+LarksDroid modifications and build/install tooling. A source tag containing
+only LarksDroid's patches is not, by itself, the complete source for all covered
 binaries. Upstream notices and source obligations must also be respected.
 The pinned input manifests and build instructions identify the inputs used by
 the build; release preparation must make the corresponding source available.

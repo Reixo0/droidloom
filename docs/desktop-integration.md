@@ -2,9 +2,9 @@
 
 ## Windows
 
-`droidloomctl start` and `droidloomctl stop` control the complete runtime. Startup
+`larksdroidctl start` and `larksdroidctl stop` control the complete runtime. Startup
 is manual. The catalog exports Android launcher activities, labels and icons as
-XDG desktop applications. `droidloomctl applications` lists the catalog; launches
+XDG desktop applications. `larksdroidctl applications` lists the catalog; launches
 require a running cell.
 
 The catalog subscribes to framework package/user/locale events. It snapshots on
@@ -13,7 +13,7 @@ Launch/setup/density requests call the existing system_server through native RPC
 without a task-launcher executable or per-request command/ART startup.
 
 Desktop mode starts with a 480×800 logical window, constrained to available space,
-and remembers app sizes. `droidloomctl start --mode mobile` fills current bounds.
+and remembers app sizes. `larksdroidctl start --mode mobile` fills current bounds.
 Compositor sizes take precedence; restart preserves the mode. `window-mode`
 supports per-app preferences. Android's privileged task-resize API updates task
 configuration and crop. See [insets and resizing](contracts/navigation-insets.md).
@@ -48,9 +48,9 @@ outside the current mapping.
 
 Some apps check the chip or the GPU driver by name before turning on a
 feature, as Wuthering Waves does for Qualcomm frame generation. Android keeps
-the stock names in persistent properties and copies them at every Droidloom
-start: `persist.vendor.droidloom.soc_model` becomes `ro.soc.model`, and
-`persist.vendor.droidloom.angle.gl_renderer` and `.angle.gl_version` become
+the stock names in persistent properties and copies them at every LarksDroid
+start: `persist.vendor.larksdroid.soc_model` becomes `ro.soc.model`, and
+`persist.vendor.larksdroid.angle.gl_renderer` and `.angle.gl_version` become
 ANGLE's GL_RENDERER and GL_VERSION. Set them once inside Android with
 `setprop`; they take effect at the next start. ANGLE's strings reach only apps
 that run on ANGLE.
@@ -60,11 +60,11 @@ that run on ANGLE.
 As the desktop user, without sudo:
 
 ```console
-droidloomctl crashes
-droidloomctl crashes com.whatsapp
-droidloomctl logs com.whatsapp -n 500
-droidloomctl logs -n 1000
-droidloomctl --json crashes > crash-report.json
+larksdroidctl crashes
+larksdroidctl crashes com.whatsapp
+larksdroidctl logs com.whatsapp -n 500
+larksdroidctl logs -n 1000
+larksdroidctl --json crashes > crash-report.json
 ```
 
 These read snapshots without starting or restarting Android, including during
@@ -76,7 +76,7 @@ restarting Android, which clears logcat buffers.
 For read-only host prerequisite diagnosis:
 
 ```console
-cargo run --locked -j 1 -p droidloom-doctor -- --format json --pretty
+cargo run --locked -j 1 -p larksdroid-doctor -- --format json --pretty
 ```
 
 The doctor reads kernel/runtime metadata without opening DRM or Binder devices,
@@ -84,7 +84,7 @@ creating namespaces, mounting filesystems or changing host state. Exit status is
 0 for satisfied prerequisites, 2 for missing or unproven requirements, and 1 for
 a tool failure. It does not prove that an app will render correctly.
 
-Launch diagnostics include `droidloom-launch-host-timing` from the supervisor.
+Launch diagnostics include `larksdroid-launch-host-timing` from the supervisor.
 This measures readiness and the framework launch/publication request, rather
 than click-to-first-frame latency. Task identity comes directly from
 ActivityTaskManager; launcher discovery timing is removed. Android
@@ -93,10 +93,10 @@ restart, PID reuse or incomplete setup invalidates the cache.
 
 ## Current limitations
 
-The pacman packages are built for x86_64 and aarch64. Install standalone APKs with `droidloomctl install /path/to/application.apk`.
+The pacman packages are built for x86_64 and aarch64. Install standalone APKs with `larksdroidctl install /path/to/application.apk`.
 
 For apps needing explicit activity selection, use
-`droidloomctl launch PACKAGE --component PACKAGE/ACTIVITY`.
+`larksdroidctl launch PACKAGE --component PACKAGE/ACTIVITY`.
 Clipboard support depends on compositor and receiving-app capabilities; text
 input does not export surrounding text or cursor geometry. Shared-kernel
 isolation is described in the [security requirements](threat-model-v2.md).

@@ -7,7 +7,7 @@ on:
 
 # One publication at a time; never cancel an expensive build on a newer push.
 concurrency:
-  group: droidloom-shipping
+  group: larksdroid-shipping
   cancel-in-progress: false
 
 permissions:
@@ -15,8 +15,8 @@ permissions:
 
 jobs:
   ship:
-    if: github.repository == 'denialwm/droidloom' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64, droidloom-builder]
+    if: github.repository == 'Reixo0/larks-droid' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, larksdroid-builder]
     timeout-minutes: 1380
     permissions:
       contents: write
@@ -34,20 +34,20 @@ jobs:
       - name: Keep temporary files on the worker disk
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Build x86_64 packages using persistent local caches
-        run: cargo run --locked -j 1 -p droidloom-package -- build
+        run: cargo run --locked -j 1 -p larksdroid-package -- build
       - name: Cross-build aarch64 packages
-        run: cargo run --locked -j 1 -p droidloom-package -- build --architecture aarch64 --sysroot "$DROIDLOOM_ARM64_SYSROOT"
+        run: cargo run --locked -j 1 -p larksdroid-package -- build --architecture aarch64 --sysroot "$LARKSDROID_ARM64_SYSROOT"
       - name: Check package installation and lifecycle
         run: |
           version=$(jq -r '.version + "-" + (.release | tostring)' packaging/arch/version.json)
-          cargo run --locked -j 1 -p droidloom-package -- check --packages "dist/arch/$version/x86_64"
-          cargo run --locked -j 1 -p droidloom-package -- check --packages "dist/arch/$version/aarch64"
+          cargo run --locked -j 1 -p larksdroid-package -- check --packages "dist/arch/$version/x86_64"
+          cargo run --locked -j 1 -p larksdroid-package -- check --packages "dist/arch/$version/aarch64"
       - name: Prepare pacman database and installer
-        run: cargo run --locked -j 1 -p droidloom-package -- ship prepare
+        run: cargo run --locked -j 1 -p larksdroid-package -- ship prepare
       - name: Upload packages and matching source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: cargo run --locked -j 1 -p droidloom-package -- ship publish
+        run: cargo run --locked -j 1 -p larksdroid-package -- ship publish
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -56,4 +56,4 @@ jobs:
         id: deployment
       - name: Stop any remaining build containers
         if: always()
-        run: cargo run --locked -j 1 -p droidloom-package -- runner cleanup
+        run: cargo run --locked -j 1 -p larksdroid-package -- runner cleanup

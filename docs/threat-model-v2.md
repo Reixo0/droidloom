@@ -1,4 +1,4 @@
-# Droidloom threat model v2
+# LarksDroid threat model v2
 
 These are security design requirements, not a claim that the preview enforces
 every control.
@@ -14,7 +14,7 @@ that has not escaped Android's application sandbox. Defense in depth should
 also make a framework or cell compromise harder to turn into host compromise,
 but version 2 does **not** claim VM-equivalent containment of a fully
 compromised Android cell. The host kernel, selected DRM render driver, host compositor,
-and `droidloomd` remain trusted computing base.
+and `larksdroidd` remain trusted computing base.
 
 ## Principals and trust
 
@@ -24,7 +24,7 @@ and `droidloomd` remain trusted computing base.
 | Android framework/cell | Partially trusted | Private namespaces, Binder contexts, delegated cgroup |
 | Per-user presenter and catalog | User-trusted | Lifecycle requests and narrow host portals for that user |
 | Per-user audio broker | User-trusted | PipeWire graph access and explicitly granted cell capture |
-| `droidloomd` | Host-trusted, minimal | Namespace/mount/device/cgroup/network construction only |
+| `larksdroidd` | Host-trusted, minimal | Namespace/mount/device/cgroup/network construction only |
 | Host compositor | Host-trusted | Display, input, shell, task, capture, and power policy |
 | Image/package manager | Host-trusted | Signed immutable system content and explicit activation |
 | Linux kernel and selected GPU driver | Trusted computing base | Shared execution and render-node ABI |
@@ -73,7 +73,7 @@ and `droidloomd` remain trusted computing base.
 
 - Binder: use a private binderfs instance and three private contexts; never
   expose host Binder devices.
-- Denial protocol/DMA-BUF: reject truncated sequenced records, ancillary-data
+- Larks protocol/DMA-BUF: reject truncated sequenced records, ancillary-data
   truncation, invalid plane counts, descriptor-role mismatches, overflows,
   unsupported format/modifier pairs, foreign devices, impossible dimensions,
   stale timeline points, and ambiguous ownership. Retain buffers until GPU/KMS

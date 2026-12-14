@@ -20,7 +20,7 @@ index ab6f9a2..bcd6a30 100644
 -                             token->text);
 -        valid = false;
 -    }
-+    // Droidloom: blank lines and comments may precede #version 300 es and later, as Qualcomm's
++    // LarksDroid: blank lines and comments may precede #version 300 es and later, as Qualcomm's
 +    // and Mesa's compilers allow.  Anything else before it is still PP_VERSION_NOT_FIRST_STATEMENT.
  
      if (valid)

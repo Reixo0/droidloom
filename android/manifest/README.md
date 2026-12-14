@@ -4,7 +4,7 @@
 [Teto](https://github.com/denialwm/teto/tree/droidloom) (Translation Engine with Target Optimization),
 based on [DigitalisX64's ARM64-to-x86_64 Berberis implementation](https://github.com/DigitalisX64/platform_frameworks_libs_binary_translation).
 The updater verifies Teto's Git origin, exact commit and clean worktree
-before building. The pin includes Droidloom's memory-reservation, FPCR rounding,
+before building. The pin includes LarksDroid's memory-reservation, FPCR rounding,
 breakpoint/ptrace and JNI-table isolation fixes; it never follows a moving branch.
 It is a separate source repository from AOSP and does not
 relax the sparse lock's requirement that Android dependencies match the pinned
@@ -16,12 +16,12 @@ are recorded in the image provenance. See [the build guide](../../docs/BUILDING.
 
 `source-lock.json` pins two deliberately different inputs:
 
-- `aosp` is the immutable source baseline for Droidloom-owned product and HAL
+- `aosp` is the immutable source baseline for LarksDroid-owned product and HAL
   code.
 - `aosp_ci_base` is the official ARM64 Android CI image used as the reusable
-  framework/system base while the thin Droidloom vendor layer is built.
+  framework/system base while the thin LarksDroid vendor layer is built.
 
-The CI artifact does **not** become a Droidloom image as-is. Its Cuttlefish
+The CI artifact does **not** become a LarksDroid image as-is. Its Cuttlefish
 vendor, ODM, boot, and kernel artifacts depend on virtual-device hardware and
 are excluded. Only the checksum-identified `system`, `system_ext`, and
 `product` logical partitions are eligible as assembler inputs.
@@ -34,12 +34,12 @@ binaries.
 `m2-sparse-source-lock.json` is the source/codegen, vendor-image and focused
 framework-services build closure. Every project revision is an exact Gitlink
 from the pinned Android 17 AOSP superproject. Its `build_proven` status records
-the original ARM64 Soong validation of `libdroidloom_transport`,
-`libdroidloom_denial_protocol`, `libdroidloom_minigbm`,
-`libdroidloom_denial_ipc`, `libdroidloom_syncobj`, `libdroidloom_composer`, the
+the original ARM64 Soong validation of `liblarksdroid_transport`,
+`liblarksdroid_larks_protocol`, `liblarksdroid_minigbm`,
+`liblarksdroid_larks_ipc`, `liblarksdroid_syncobj`, `liblarksdroid_composer`, the
 frozen Composer V5 bindings, the complete generic Composer Binder library
-`libdroidloom_composer_aidl`, the ARM64
-`android.hardware.graphics.composer3-service.droidloom` executable, and
+`liblarksdroid_composer_aidl`, the ARM64
+`android.hardware.graphics.composer3-service.larksdroid` executable, and
 upstream minigbm's Allocator V3/Mapper V5 artifacts succeeds and assembles a
 real sparse ext4 `vendor.img`. The image also contains pinned Mesa 26.2.8
 Freedreno EGL/GLES and Turnip Vulkan drivers. ANGLE is rebuilt from
@@ -55,7 +55,7 @@ transitive dependencies may still be added at
 their superproject commits, but tooling must not silently replace the closure
 with an unrestricted `repo sync`.
 
-`droidloom-source reconcile` handles the intended seed-lock growth without
+`larksdroid-source reconcile` handles the intended seed-lock growth without
 re-fetching the verified tree. It accepts only a monotonic extension at the
 same superproject commit, verifies that every existing checkout is clean and
 still has its exact origin/HEAD, atomically adds missing projects, and publishes
@@ -66,12 +66,12 @@ uses Git cone-mode sparse checkout, retains ancestor metadata such as package
 and license files, and permits reconciliation to add explicitly locked paths at
 the same exact commit. It never removes an already materialized sparse path.
 The Android hardware/interfaces project exposes the frozen graphics contracts
-Droidloom builds plus the Java HAL bindings needed by framework services.
+LarksDroid builds plus the Java HAL bindings needed by framework services.
 Framework dependencies are similarly restricted to required source directories,
 flags, API jars and compiler tooling. This does not add a full application or
 Mainline implementation build. See the [navigation build contract](../../docs/contracts/navigation-insets.md).
 
-Run `tools/droidloom-soong-core-smoke` to stage the Droidloom modules into an
+Run `tools/larksdroid-soong-core-smoke` to stage the LarksDroid modules into an
 existing materialization and repeat the focused ARM64 build. The command uses
 temporary AOSP Finder projection markers to omit an unrelated serial-service
 ownership reference and ART's test-only `csuite_test` and service API-tracking
@@ -89,12 +89,12 @@ all three fixtures together with the Finder markers before returning.
 Incremental Soong analysis is disabled for these sparse builds so a prior
 larger projection cannot leave pruned modules in the analysis cache.
 
-Run `tools/droidloom-vendor-image-smoke` for the complete vendor image. It uses
+Run `tools/larksdroid-vendor-image-smoke` for the complete vendor image. It uses
 only the unrelated serial-service, ART test/API-tracking, and
 framework-virtualization Finder exclusions, removes the markers on exit,
 verifies the exact
-materialized source lock, stages Droidloom, and builds `vendorimage` with
+materialized source lock, stages LarksDroid, and builds `vendorimage` with
 missing-dependency tolerance enabled for the deliberately sparse AOSP tree.
-Before entering AOSP it runs the Rust `droidloom-mesa` tool, which verifies both
+Before entering AOSP it runs the Rust `larksdroid-mesa` tool, which verifies both
 pinned archive digests, applies the bounded local patches, and verifies the
 complete prepared-source tree.

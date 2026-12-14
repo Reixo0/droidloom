@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-#include "DroidloomReleaseQueue.h"
+#include "LarksDroidReleaseQueue.h"
 #include <atomic>
 #include <cassert>
 #include <thread>
@@ -7,7 +7,7 @@
 // An identity-bearing unsignalled fence: callback readiness must not imply
 // producer reuse. No graphics device or running Android session is needed.
 struct Fence { int id; std::shared_ptr<std::atomic<bool>> signalled; };
-using Queue = android::DroidloomReleaseQueue<Fence>;
+using Queue = android::LarksDroidReleaseQueue<Fence>;
 
 int main() {
     Queue queue;

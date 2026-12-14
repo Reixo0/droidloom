@@ -4,9 +4,9 @@ ir3 derived its disk cache identity from the build-id of the library it is
 linked into. Mesa's Python generators emit their tables in hash order and
 the release and local workspaces build their host shader tools separately,
 so every rebuild of the same source linked a new build-id. Wuthering Waves
-on the Pad 4 then compiled all its shaders again after each Droidloom
+on the Pad 4 then compiled all its shaders again after each LarksDroid
 update. The identity is now the digest of the Mesa archive and every patch
-Droidloom applies to it.
+LarksDroid applies to it.
 
 diff --git a/src/freedreno/ir3/ir3_disk_cache.c b/src/freedreno/ir3/ir3_disk_cache.c
 index 3b732d3..5e6bf1a 100644
@@ -16,7 +16,7 @@ index 3b732d3..5e6bf1a 100644
  
  #include "ir3_compiler.h"
  #include "ir3_nir.h"
-+#include "droidloom_mesa_identity.h"
++#include "larksdroid_mesa_identity.h"
  
  #define debug 0
  
@@ -40,8 +40,8 @@ index 3b732d3..5e6bf1a 100644
     uint8_t blake3[BLAKE3_KEY_LEN];
     _mesa_blake3_init(&ctx);
 -   _mesa_blake3_update(&ctx, id_sha1, build_id_len);
-+   _mesa_blake3_update(&ctx, DROIDLOOM_MESA_IDENTITY,
-+                       sizeof(DROIDLOOM_MESA_IDENTITY) - 1);
++   _mesa_blake3_update(&ctx, LARKSDROID_MESA_IDENTITY,
++                       sizeof(LARKSDROID_MESA_IDENTITY) - 1);
     _mesa_blake3_update(&ctx, &compiler->options.uche_trap_base,
                       sizeof(compiler->options.uche_trap_base));
     _mesa_blake3_final(&ctx, blake3);

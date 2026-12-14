@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = larksdroid-runtime
+Target = larksdroid-image
+
+[Action]
+Description = Updating LarksDroid package configuration...
+When = PostTransaction
+Exec = /usr/lib/larksdroid/larksdroid-package-helper after-install

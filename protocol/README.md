@@ -1,6 +1,6 @@
-# Droidloom Android-to-host protocol
+# LarksDroid Android-to-host protocol
 
-Droidloom uses a private, versioned protocol between Android Composer and the
+LarksDroid uses a private, versioned protocol between Android Composer and the
 host presenter. It is not a Wayland extension and does not expose a compositor
 API. One protocol
 task object maps one Android top-level task and its dedicated logical display
@@ -25,18 +25,18 @@ explicit synchronization and releases it to Android only after the compositor
 signals completion.
 
 The normative version-1 record layout, messages, state transitions, and limits
-are documented in [`droidloom-host-v1.md`](droidloom-host-v1.md). The safe
+are documented in [`larksdroid-host-v1.md`](larksdroid-host-v1.md). The safe
 Rust codec in
-[`graphics/droidloom-denial-protocol`](../graphics/droidloom-denial-protocol)
+[`graphics/larksdroid-larks-protocol`](../graphics/larksdroid-larks-protocol)
 is the executable definition. The audited Rust adapter in
-[`graphics/droidloom-denial-ipc`](../graphics/droidloom-denial-ipc) implements
+[`graphics/larksdroid-larks-ipc`](../graphics/larksdroid-larks-ipc) implements
 sequenced records, peer credentials, `SCM_RIGHTS`, close-on-exec receipt, and
 exact FD-role binding. Its filesystem listener refuses to replace existing
 paths, and the endpoint checks configured peer credentials reported by
 `SO_PEERCRED` before parsing `ClientHello`. UID/GID remain exact; the development
 configuration allows a PID wildcard until supervisor-driven PID registration is
 implemented. The
-[`droidloom-syncobj`](../graphics/droidloom-syncobj) wrapper performs the
+[`larksdroid-syncobj`](../graphics/larksdroid-syncobj) wrapper performs the
 opaque timeline and `sync_file` transfers, while the concrete Android sink and
 host endpoint join them to task presentation state.
 

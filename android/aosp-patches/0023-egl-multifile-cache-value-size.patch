@@ -1,4 +1,4 @@
-From: Droidloom development build
+From: LarksDroid development build
 Subject: [PATCH] EGL: a multi-file cache entry fits any buffer large enough for it
 
 get() checked that the caller's buffer holds the entry, then required the

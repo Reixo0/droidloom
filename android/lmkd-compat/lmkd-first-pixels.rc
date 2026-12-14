@@ -1,4 +1,4 @@
-# Droidloom development-only first-pixels policy.
+# LarksDroid development-only first-pixels policy.
 #
 # The stock Android 17 lmkd exits in libmemevents while entering a shared-kernel
 # cell. ActivityManager synchronously waits for its control socket while holding
@@ -7,7 +7,7 @@
 # updates and returns zero/success for synchronous commands, but never kills a
 # process. Production memory policy remains owned by the enclosing runtime.
 
-service lmkd /vendor/bin/droidloom-lmkd-compat
+service lmkd /vendor/bin/larksdroid-lmkd-compat
     class core
     user lmkd
     group lmkd system readproc

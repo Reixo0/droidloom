@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Remove
+Type = Package
+Target = larksdroid-runtime
+
+[Action]
+Description = Stopping LarksDroid and removing its desktop integration; retaining Android data...
+When = PreTransaction
+Exec = /usr/lib/larksdroid/larksdroid-package-helper before-remove
+AbortOnFail

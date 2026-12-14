@@ -1,7 +1,7 @@
 turnip: key the pipeline cache by Mesa's source, not the build-id
 
 turnip derived pipelineCacheUUID, and with it its own disk cache and every
-application's VkPipelineCache, from the build-id of the library. Droidloom's
+application's VkPipelineCache, from the build-id of the library. LarksDroid's
 Mesa builds are not reproducible, so each rebuild of the same source threw
 away the pipelines ANGLE keeps for games and Wuthering Waves compiled them
 again. The UUID now hashes the same source identity as the ir3 shader cache.
@@ -14,7 +14,7 @@ index 196ab9b..5412524 100644
  #include "vk_sampler.h"
  
  #include "common/freedreno_uuid.h"
-+#include "ir3/droidloom_mesa_identity.h"
++#include "ir3/larksdroid_mesa_identity.h"
  #include "fdl/freedreno_layout.h"
  #include "tu_acceleration_structure.h"
  #include "tu_clear_blit.h"
@@ -37,8 +37,8 @@ index 196ab9b..5412524 100644
 +    * build-id: each rebuild of the same source links a different build-id,
 +    * and every application's pipeline cache would be thrown away.
 +    */
-+   _mesa_blake3_update(&ctx, DROIDLOOM_MESA_IDENTITY,
-+                       sizeof(DROIDLOOM_MESA_IDENTITY) - 1);
++   _mesa_blake3_update(&ctx, LARKSDROID_MESA_IDENTITY,
++                       sizeof(LARKSDROID_MESA_IDENTITY) - 1);
  
     _mesa_blake3_update(&ctx, &chip_id, sizeof(chip_id));
     _mesa_blake3_update(&ctx, &driver_flags, sizeof(driver_flags));

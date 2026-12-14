@@ -1,0 +1,252 @@
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/CompositionRefreshArgs.h
+@@ -109,6 +109,8 @@
+     // A null display leaves normal and screen-capture outputs unchanged.
+     std::optional<PhysicalDisplayId> larksdroidHeadlessDisplay;
+     sp<Fence> larksdroidHeadlessFence;
++    // Only the private, invisible LarksDroid physical display can omit its target.
++    bool larksdroidSkipBootstrapTarget = false;
+     // Diagnostic sample identity only; never affects presentation/release policy.
+     uint64_t larksdroidTimingFrame = 0;
+ };
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/Output.h
+@@ -201,7 +201,10 @@
+     std::unique_ptr<HwcAsyncWorker> mHwComposerAsyncWorker;
+ 
+     // Null disables the headless path; Fence::NO_FENCE is a valid empty frame.
++    void prepareLarksDroidHeadlessFrame();
++    bool finishLarksDroidHeadlessFrame();
+     sp<Fence> mLarksDroidHeadlessFence;
++    bool mLarksDroidSkipBootstrapTarget = false;
+     uint64_t mLarksDroidTimingFrame = 0;
+ 
+     bool mPredictCompositionStrategy = false;
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/RenderSurface.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/RenderSurface.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/RenderSurface.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/RenderSurface.h
+@@ -88,6 +88,15 @@
+     // which will fire when the buffer is ready for consumption.
+     virtual void queueBuffer(base::unique_fd readyFence, float hdrSdrRatio) = 0;
+ 
++    // Before HWC validation (which may present early), hand off the actual
++    // task completion fence for LarksDroid's invisible bootstrap. False selects
++    // ordinary buffer-backed completion; unsupported surfaces do nothing.
++    virtual bool prepareLarksDroidHeadlessFrame(const sp<Fence>&) { return false; }
++
++    // After successful preparation, advance only the display surface.
++    // Pending targets retain ordinary completion.
++    virtual bool queueLarksDroidHeadlessFrame(float /*hdrSdrRatio*/) { return false; }
++
+     // Called after the HWC calls are made to present the display
+     virtual void onPresentDisplayCompleted() = 0;
+ 
+diff --git a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/RenderSurface.h b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/RenderSurface.h
+--- a/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/RenderSurface.h
++++ b/services/surfaceflinger/CompositionEngine/include/compositionengine/impl/RenderSurface.h
+@@ -61,6 +61,8 @@
+     std::shared_ptr<renderengine::ExternalTexture> dequeueBuffer(
+             base::unique_fd* bufferFence) override;
+     void queueBuffer(base::unique_fd readyFence, float hdrSdrRatio) override;
++    bool prepareLarksDroidHeadlessFrame(const sp<Fence>& readyFence) override;
++    bool queueLarksDroidHeadlessFrame(float hdrSdrRatio) override;
+     void onPresentDisplayCompleted() override;
+     bool supportsCompositionStrategyPrediction() const override;
+ 
+@@ -86,6 +88,7 @@
+     ui::Size mSize;
+     const size_t mMaxTextureCacheSize;
+     bool mProtected{false};
++    bool mLarksDroidBufferlessReported = false;
+ };
+ 
+ std::unique_ptr<compositionengine::RenderSurface> createRenderSurface(
+diff --git a/services/surfaceflinger/CompositionEngine/src/Output.cpp b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+--- a/services/surfaceflinger/CompositionEngine/src/Output.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/Output.cpp
+@@ -457,6 +457,7 @@
+         mLarksDroidHeadlessFence = refreshArgs.larksdroidHeadlessFence;
+     }
+     mLarksDroidTimingFrame = refreshArgs.larksdroidTimingFrame;
++    mLarksDroidSkipBootstrapTarget = refreshArgs.larksdroidSkipBootstrapTarget;
+     LarksDroidTimingSpan bootstrapTiming(LarksDroidTimingStage::BootstrapPresent,
+                                        mLarksDroidHeadlessFence ? mLarksDroidTimingFrame : 0,
+                                        0, getOutputLayerCount());
+@@ -498,6 +499,7 @@
+     planComposition();
+     writeCompositionState(refreshArgs);
+     setColorTransform(refreshArgs);
++    prepareLarksDroidHeadlessFrame();
+     stateTiming.stop();
+     LarksDroidTimingSpan beginTiming(LarksDroidTimingStage::BootstrapBegin, timingFrame);
+     beginFrame();
+@@ -1331,6 +1333,50 @@
+     prepareFrame();
+ }
+ 
++void Output::prepareLarksDroidHeadlessFrame() {
++    // HWC can present during validation, including frames with only device
++    // composition. Its fence must exist before prepareFrame(), not just when
++    // finishFrame() happens to queue a client target.
++    mLarksDroidSkipBootstrapTarget = mLarksDroidSkipBootstrapTarget &&
++            mLarksDroidHeadlessFence && getState().isEnabled &&
++            mRenderSurface->prepareLarksDroidHeadlessFrame(mLarksDroidHeadlessFence);
++}
++
++bool Output::finishLarksDroidHeadlessFrame() {
++    if (!mLarksDroidSkipBootstrapTarget || !mLarksDroidHeadlessFence ||
++        !getState().usesClientComposition) {
++        return false;
++    }
++
++    LarksDroidTimingSpan queueTiming(LarksDroidTimingStage::BootstrapQueue, mLarksDroidTimingFrame);
++    const bool advanced = mRenderSurface->queueLarksDroidHeadlessFrame(1.0f);
++    queueTiming.outcome(advanced);
++    queueTiming.stop();
++    if (!advanced) return false;
++
++    // No bootstrap buffer is read or written. Keep exactly the client LayerFEs
++    // selected by ordinary composition and their actual, possibly unsignaled,
++    // task-read fence. HWC present and release processing still run afterwards.
++    LarksDroidTimingSpan requestsTiming(LarksDroidTimingStage::BootstrapRequests,
++                                      mLarksDroidTimingFrame, 0, getOutputLayerCount());
++    const auto dataspace = mDisplayColorProfile->hasWideColorGamut()
++            ? getState().dataspace : ui::Dataspace::UNKNOWN;
++    std::vector<LayerFE*> clientCompositionLayersFE;
++    static_cast<void>(generateClientCompositionRequests(
++            getCompositionEngine().getRenderEngine().supportsProtectedContent(),
++            dataspace, clientCompositionLayersFE));
++    requestsTiming.stop();
++    setExpensiveRenderingExpected(false);
++    for (auto* layer : clientCompositionLayersFE) {
++        layer->setWasClientComposed(mLarksDroidHeadlessFence);
++    }
++    if (isPowerHintSessionEnabled() && !isPowerHintSessionGpuReportingEnabled()) {
++        setHintSessionGpuFence(std::make_unique<FenceTime>(
++                sp<Fence>::make(mLarksDroidHeadlessFence->dup())));
++    }
++    return true;
++}
++
+ void Output::finishFrame(GpuCompositionResult&& result) {
+     SFTRACE_CALL();
+     ALOGV(__FUNCTION__);
+@@ -1339,6 +1385,13 @@
+         return;
+     }
+ 
++    // Prediction can already own a target/fence; retain its original completion
++    // path. RenderSurface also declines if an older failed frame left a target.
++    if (outputState.strategyPrediction == CompositionStrategyPredictionState::DISABLED &&
++        !result.bufferAvailable() && finishLarksDroidHeadlessFrame()) {
++        return;
++    }
++
+     std::optional<base::unique_fd> optReadyFence;
+     std::shared_ptr<renderengine::ExternalTexture> buffer;
+     base::unique_fd bufferFence;
+diff --git a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+--- a/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
++++ b/services/surfaceflinger/CompositionEngine/src/RenderSurface.cpp
+@@ -26,6 +26,7 @@
+ #include <compositionengine/impl/DumpHelpers.h>
+ #include <compositionengine/impl/OutputCompositionState.h>
+ #include <compositionengine/impl/RenderSurface.h>
++#include "LarksDroidNativeWindow.h"
+ #include <log/log.h>
+ #include <renderengine/ExternalTexture.h>
+ #include <renderengine/RenderEngine.h>
+@@ -247,6 +248,33 @@
+     }
+ }
+ 
++bool RenderSurface::prepareLarksDroidHeadlessFrame(const sp<Fence>& readyFence) {
++    if (mTexture != nullptr) return false;
++    // Preserve HWC's real completion fence without acquiring a target or
++    // sending a discarded host frame. The private operation borrows the FD;
++    // SCM_RIGHTS duplicates it, and the ACK confirms Composer stored it.
++    const status_t handoff = mNativeWindow->perform(mNativeWindow.get(),
++            LarksDroidNativeWindow::kCompleteHeadlessFrame, readyFence->get());
++    if (handoff != NO_ERROR) {
++        ALOGE("LarksDroid bootstrap fence handoff failed: %d", handoff);
++        return false;
++    }
++    return true;
++}
++
++bool RenderSurface::queueLarksDroidHeadlessFrame(float hdrSdrRatio) {
++    if (mTexture != nullptr) return false;
++    const status_t result = mDisplaySurface->advanceFrame(hdrSdrRatio);
++    if (result != NO_ERROR) {
++        ALOGE("[%s] failed pushing headless frame to HWC: %d", mDisplay.getName().c_str(), result);
++    }
++    if (!mLarksDroidBufferlessReported) {
++        ALOGI("LarksDroid bootstrap: bufferless frame completion active");
++        mLarksDroidBufferlessReported = true;
++    }
++    return true;
++}
++
+ void RenderSurface::onPresentDisplayCompleted() {
+     mDisplaySurface->onFrameCommitted();
+ }
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -3854,6 +3854,8 @@
+             base::GetBoolProperty("persist.vendor.larksdroid.elide_bootstrap", true)) {
+             refreshArgs.larksdroidHeadlessDisplay = pacesetterId;
+             refreshArgs.larksdroidHeadlessFence = taskCompletion;
++            refreshArgs.larksdroidSkipBootstrapTarget = base::GetBoolProperty(
++                    "persist.vendor.larksdroid.bootstrap_bufferless", true);
+         }
+     }
+ 
+diff --git a/services/surfaceflinger/LarksDroidNativeWindow.cpp b/services/surfaceflinger/LarksDroidNativeWindow.cpp
+--- a/services/surfaceflinger/LarksDroidNativeWindow.cpp
++++ b/services/surfaceflinger/LarksDroidNativeWindow.cpp
+@@ -39,7 +39,7 @@
+ 
+ constexpr char kSocketPath[] = "/dev/socket/larksdroid-surfaceflinger";
+ constexpr std::array<uint8_t, 4> kMagic{'D', 'L', 'S', 'F'};
+-constexpr uint16_t kVersion = 3;
++constexpr uint16_t kVersion = 4;
+ constexpr size_t kHeaderBytes = 16;
+ constexpr size_t kMaxRecordBytes = 128;
+ constexpr size_t kMaxPlanes = 4;
+@@ -89,6 +89,7 @@
+     Retire = 9,
+     PresentWithContent = 10,
+     PresentWithDamage = 11,
++    CompleteHeadless = 14,
+ };
+ 
+ struct ReceivedRecord {
+@@ -610,6 +611,13 @@
+ int LarksDroidNativeWindow::perform(int operation, va_list args) {
+     std::lock_guard lock(mMutex);
+     switch (operation) {
++        case kCompleteHeadlessFrame: {
++            const int fenceFd = va_arg(args, int);
++            if (mTask != 0 || !mDequeued.empty() || fenceFd < -1) return INVALID_OPERATION;
++            const status_t status = sendRequest(static_cast<uint16_t>(Opcode::CompleteHeadless),
++                                                0, fenceFd);
++            return status == NO_ERROR ? receiveAck() : status;
++        }
+         case NATIVE_WINDOW_API_CONNECT:
+             (void)va_arg(args, int);
+             if (mConnected) return -EINVAL;
+diff --git a/services/surfaceflinger/LarksDroidNativeWindow.h b/services/surfaceflinger/LarksDroidNativeWindow.h
+--- a/services/surfaceflinger/LarksDroidNativeWindow.h
++++ b/services/surfaceflinger/LarksDroidNativeWindow.h
+@@ -35,6 +35,8 @@
+ class LarksDroidNativeWindow final
+       : public ANativeObjectBase<ANativeWindow, LarksDroidNativeWindow, RefBase> {
+ public:
++    // Private ANativeWindow operation; argument is a borrowed sync-file FD.
++    static constexpr int kCompleteHeadlessFrame = 0x444c0001;
+     static sp<LarksDroidNativeWindow> create(uint32_t expectedWidth, uint32_t expectedHeight);
+     static sp<LarksDroidNativeWindow> createForTask(uint64_t task, status_t* outStatus);
+ 

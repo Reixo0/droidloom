@@ -1,0 +1,17 @@
+[package]
+name = "larksdroid-window-policy"
+description = "Persistent initial window geometry policy for LarksDroid applications"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

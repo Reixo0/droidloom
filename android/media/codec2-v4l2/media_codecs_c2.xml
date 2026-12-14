@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- The host's V4L2 stateful decoders (android.hardware.media.c2-service.
-     droidloom-v4l2). Rank 128 puts them ahead of Android's software decoders
+     larksdroid-v4l2). Rank 128 puts them ahead of Android's software decoders
      (0x200); a format the host has no decoder for is not offered by the
      store, so its entry here stays unused. -->
 <MediaCodecs>

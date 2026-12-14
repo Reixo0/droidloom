@@ -1,0 +1,8 @@
+# The host's sensors as Android's, from the user's larksdroid-sensors broker
+# through /dev/socket/larksdroid/sensors.
+service vendor.sensors-larksdroid /vendor/bin/hw/android.hardware.sensors-service.larksdroid
+    class hal
+    user system
+    group system
+    interface aidl android.hardware.sensors.ISensors/default
+    stdio_to_kmsg

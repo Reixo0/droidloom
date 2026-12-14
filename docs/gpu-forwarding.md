@@ -1,29 +1,29 @@
 # GPU forwarding
 
 NVIDIA's driver has no Android build, so on an NVIDIA GPU Android cannot run
-its own Vulkan driver. Droidloom gives it one that forwards: every Vulkan call
-an Android process makes is replayed by `droidloom-gpu-server` on the host's
+its own Vulkan driver. LarksDroid gives it one that forwards: every Vulkan call
+an Android process makes is replayed by `larksdroid-gpu-server` on the host's
 NVIDIA driver. OpenGL ES runs as ANGLE on top of that Vulkan.
 
 ## Pieces
 
 | Piece | Where | Runs |
 |---|---|---|
-| `vulkan.droidloom` | `android/gpu/droidloom-vulkan` | in each Android process, as the vendor Vulkan HAL |
-| `droidloom-gpu-server` | `runtime/droidloom-gpu-server` | on the host as the desktop user, one process per Android client |
-| Shared layout and commands | `graphics/droidloom-gpu-protocol` | both |
-| Code generator | `tools/droidloom-gpu-gen` | at development time |
-| Desktop test client | `tools/droidloom-gpu-triangle` | on the host |
+| `vulkan.larksdroid` | `android/gpu/larksdroid-vulkan` | in each Android process, as the vendor Vulkan HAL |
+| `larksdroid-gpu-server` | `runtime/larksdroid-gpu-server` | on the host as the desktop user, one process per Android client |
+| Shared layout and commands | `graphics/larksdroid-gpu-protocol` | both |
+| Code generator | `tools/larksdroid-gpu-gen` | at development time |
+| Desktop test client | `tools/larksdroid-gpu-triangle` | on the host |
 
 The driver also runs on the desktop as an ordinary Vulkan ICD, which is how most
 of it is tested: `VK_DRIVER_FILES` pointing at a manifest for
-`libdroidloom_vulkan.so`, then `droidloom-gpu-triangle --headless` or
+`liblarksdroid_vulkan.so`, then `larksdroid-gpu-triangle --headless` or
 `vkmark --winsys headless`.
 
 ## Choosing it
 
 One setting picks the GPU Android renders on: `"gpu"` in
-`/etc/droidloom/cell.json`, absent for `auto`.
+`/etc/larksdroid/cell.json`, absent for `auto`.
 
 | Choice | Renders on |
 |---|---|
@@ -32,25 +32,25 @@ One setting picks the GPU Android renders on: `"gpu"` in
 | a PCI address, `0000:04:00.0` or `04:00.0` | that GPU |
 
 ```sh
-droidloomctl gpu            # list the GPUs and what the choice resolves to
-droidloomctl gpu amd        # choose; asks for administrator authentication
-droidloomctl restart
+larksdroidctl gpu            # list the GPUs and what the choice resolves to
+larksdroidctl gpu amd        # choose; asks for administrator authentication
+larksdroidctl restart
 ```
 
 An NVIDIA GPU renders through forwarding, AMD and Intel natively with Mesa.
 With forwarding, the cell's render node stays on an AMD or Intel GPU when the
-host has one. Setup (`runtime/droidloom-supervisor/src/host_gpu.rs`) names
+host has one. Setup (`runtime/larksdroid-supervisor/src/host_gpu.rs`) names
 GPUs by PCI address, because render-node numbers follow driver load order. It
 writes the result into `cell.json` (`render_node`, `graphics_backend`) and the
-forwarded GPU into `/etc/droidloom/runtime.env` as `DROIDLOOM_GPU`, which
-`droidloom-gpu-server` reads. Package installs and every `droidloomctl start`
+forwarded GPU into `/etc/larksdroid/runtime.env` as `LARKSDROID_GPU`, which
+`larksdroid-gpu-server` reads. Package installs and every `larksdroidctl start`
 resolve the choice again and rerun setup when the host's GPUs changed.
 
 The `forwarding` pairing:
 
-- sets `ro.hardware.vulkan=droidloom` and `ro.hardware.egl=angle` in the
+- sets `ro.hardware.vulkan=larksdroid` and `ro.hardware.egl=angle` in the
   product properties, which Android loads after the vendor image's;
-- binds `%t/droidloom/gpu.sock` at `/dev/socket/droidloom/gpu`;
+- binds `%t/larksdroid/gpu.sock` at `/dev/socket/larksdroid/gpu`;
 - allocates buffers from the system DMA heap, so both GPUs can import them;
 - sets `vendor.minigbm.vram=vulkan` for Android: RGB buffers that are only
   drawn, sampled and shown come from the Vulkan driver instead, in VRAM, in
@@ -58,24 +58,24 @@ The `forwarding` pairing:
   With a compositor on another GPU the server lists none, and every buffer
   stays in the DMA heap.
 
-`droidloom-gpu.socket` belongs to `droidloom.service`. The first Android
-Vulkan client starts `droidloom-gpu.service`, which forks a server for each
+`larksdroid-gpu.socket` belongs to `larksdroid.service`. The first Android
+Vulkan client starts `larksdroid-gpu.service`, which forks a server for each
 connection: a crash stays inside one Android process.
 
 ## Reading the logs
 
-- `droidloomctl start` prints the line `Droidloom graphics: ...`, saying which
+- `larksdroidctl start` prints the line `LarksDroid graphics: ...`, saying which
   GPU Android renders on and whether forwarding is on.
-- The cell's start in `journalctl -u droidloomd` has
-  `droidloom-supervisor: graphics: GPU forwarding ...` or
+- The cell's start in `journalctl -u larksdroidd` has
+  `larksdroid-supervisor: graphics: GPU forwarding ...` or
   `graphics: native ...; GPU forwarding is off`.
-- With forwarding, `journalctl --user -u droidloom-gpu` names the GPU and every
+- With forwarding, `journalctl --user -u larksdroid-gpu` names the GPU and every
   Android process it serves:
 
   ```text
-  droidloom-gpu-server: forwarding Android Vulkan to NVIDIA GeForce RTX 5060 Ti at 0000:04:00.0 (chosen by Droidloom setup) on /dev/dri/renderD128, ...
-  droidloom-gpu-server: serving Android pid 2131652 (/system/bin/surfaceflinger)
-  droidloom-gpu-server: serving Android pid 2133040 (com.android.vending)
+  larksdroid-gpu-server: forwarding Android Vulkan to NVIDIA GeForce RTX 5060 Ti at 0000:04:00.0 (chosen by LarksDroid setup) on /dev/dri/renderD128, ...
+  larksdroid-gpu-server: serving Android pid 2131652 (/system/bin/surfaceflinger)
+  larksdroid-gpu-server: serving Android pid 2133040 (com.android.vending)
   ```
 
   Without forwarding the server never starts.
@@ -103,19 +103,19 @@ Client and server share one memory region and one Unix socket.
 When the listener starts, a probe exports a page of each mappable VRAM type,
 writes through the DMA-BUF's mapping and reads back through the driver's
 own. Types that pass are offered as mappable; the start-up line in
-`journalctl --user -u droidloom-gpu` lists them beside the system-memory
-types. `droidloom-gpu-triangle --headless --check-memory` checks every
+`journalctl --user -u larksdroid-gpu` lists them beside the system-memory
+types. `larksdroid-gpu-triangle --headless --check-memory` checks every
 mappable type both ways through the forwarding.
 
-`droidloom-gpu-triangle --headless --check-target` renders into an exported
+`larksdroid-gpu-triangle --headless --check-target` renders into an exported
 buffer, imports its DMA-BUF a second time the way a compositor does, and
 compares the two after each of two frames. With `--vram` the buffer lies in
 VRAM in one of the GPU's own DRM modifiers instead of LINEAR system memory;
 with a window, `--vram` shows such buffers in a compositor that renders on
 the same GPU, which then reads them where they are.
 
-`graphics/droidloom-gpu-protocol/api.txt` lists every forwarded command and
-structure. `droidloom-gpu-gen` turns it and `vk.xml` into the encoders, the
+`graphics/larksdroid-gpu-protocol/api.txt` lists every forwarded command and
+structure. `larksdroid-gpu-gen` turns it and `vk.xml` into the encoders, the
 server's decoders and the command tables. Flags in `api.txt` mark commands with
 hand-written halves: `client`, `server`, `local` (answered without the host)
 and `sync` (the caller waits for a reply). The protocol hash covers `api.txt`
@@ -168,30 +168,30 @@ expects.
 
 ## Checking it in the cell
 
-`android/gpu/droidloom-vulkan/tests/yuv_sample.c` samples NV12, YV12 and
+`android/gpu/larksdroid-vulkan/tests/yuv_sample.c` samples NV12, YV12 and
 P010 buffers through ANGLE the way SurfaceFlinger shows video, including a
 frame rewritten under the same texture, and reads the colours back. It opens
 no window. Against the installed stack:
 
 ```sh
-cargo test --locked -p droidloom-update --test gpu_yuv_sample -- --ignored --nocapture
+cargo test --locked -p larksdroid-update --test gpu_yuv_sample -- --ignored --nocapture
 ```
 
-The test leaves the probe at `/data/local/tmp/droidloom-yuv-sample`. To try
+The test leaves the probe at `/data/local/tmp/larksdroid-yuv-sample`. To try
 a driver before it is packaged, run the probe in a mount namespace of its own
 with the build bound over the installed driver. Make the namespace's
 mounts private first: Android's `unshare -m` keeps them shared, and the bind
 then reaches every process in the cell.
 
 ```sh
-pkexec /usr/local/bin/droidloom-dev shell 'unshare -m sh -c "mount -o rprivate none / &&
-  mount --bind /data/local/tmp/vulkan.droidloom.so /vendor/lib64/hw/vulkan.droidloom.so &&
-  /data/local/tmp/droidloom-yuv-sample"'
+pkexec /usr/local/bin/larksdroid-dev shell 'unshare -m sh -c "mount -o rprivate none / &&
+  mount --bind /data/local/tmp/vulkan.larksdroid.so /vendor/lib64/hw/vulkan.larksdroid.so &&
+  /data/local/tmp/larksdroid-yuv-sample"'
 ```
 
 A server build replaces the installed one for new clients only through a
-user drop-in on `droidloom-gpu.service` that sets its `ExecStart` and
+user drop-in on `larksdroid-gpu.service` that sets its `ExecStart` and
 `KillMode=process`: a restart then swaps the listener, and running clients
 keep their forked servers. Remove the drop-in together with the next
-Droidloom restart, since without `KillMode=process` restarting the service
+LarksDroid restart, since without `KillMode=process` restarting the service
 ends every client's server.

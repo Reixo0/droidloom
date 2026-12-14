@@ -1,5 +1,5 @@
 # Android normally relies on its device kernel policy when netd performs its
-# boot-time BPF map self-test. Droidloom deliberately leaves the shared host
+# boot-time BPF map self-test. LarksDroid deliberately leaves the shared host
 # kernel's unprivileged-BPF lock enabled, so netd must retain the dedicated
 # CAP_BPF capability instead. All network administration remains confined to
 # the cell's network namespace.

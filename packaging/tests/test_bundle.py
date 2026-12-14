@@ -19,7 +19,7 @@ def elf(version=5, machine=62):
     header = bytearray(64)
     header[:6] = b'\x7fELF\x02\x01'
     header[18:20] = machine.to_bytes(2, 'little')
-    return bytes(header) + f'DROIDLOOM_INPUT_ABI={version:05d};'.encode()
+    return bytes(header) + f'LARKSDROID_INPUT_ABI={version:05d};'.encode()
 
 
 class BundleTests(unittest.TestCase):
@@ -28,16 +28,16 @@ class BundleTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = pathlib.Path(self.tmp.name)
         self.put(bundle.COMPOSER, elf() + bundle.TASK_ABI + bundle.DIRECT_INPUT_ABI + bundle.NATIVE_INPUT_ABI)
-        for name in ['droidloomd', 'droidloomctl', 'droidloom-supervisor', 'droidloom-wayland', 'droidloom-applications', 'droidloom-audio', 'droidloom-location', 'droidloom-sensors', 'droidloom-gpu-server', 'droidloom-devices']:
+        for name in ['larksdroidd', 'larksdroidctl', 'larksdroid-supervisor', 'larksdroid-wayland', 'larksdroid-applications', 'larksdroid-audio', 'larksdroid-location', 'larksdroid-sensors', 'larksdroid-gpu-server', 'larksdroid-devices']:
             self.put(pathlib.Path('usr/bin') / name, elf() + bundle.FRAMEWORK_ABI)
-        self.put(pathlib.Path('usr/bin/droidloom-wayland'), elf() + bundle.DIRECT_INPUT_ABI + bundle.CHANNELS_ABI + bundle.NOTIFICATIONS_ABI)
+        self.put(pathlib.Path('usr/bin/larksdroid-wayland'), elf() + bundle.DIRECT_INPUT_ABI + bundle.CHANNELS_ABI + bundle.NOTIFICATIONS_ABI)
         self.jar(bundle.RUNTIME / 'systemui/SystemUI.apk', 5)
-        self.jar(bundle.RUNTIME / 'ime/DroidloomIME.apk', 5)
+        self.jar(bundle.RUNTIME / 'ime/LarksDroidIME.apk', 5)
         self.put(bundle.POLICY_NATIVE, elf() + bundle.POLICY_ABI + bundle.TASK_ABI + bundle.NATIVE_INPUT_ABI + bundle.CHANNELS_ABI + bundle.FRAMEWORK_ABI)
         path = self.root / bundle.POLICY_JAR
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, 'w') as z:
-            z.writestr('classes.dex', bundle.POLICY_ABI + bundle.TASK_ABI + bundle.NATIVE_INPUT_ABI + bundle.CHANNELS_ABI + bundle.FRAMEWORK_ABI + b'Lcom/android/server/wm/DroidloomApplicationCatalog;')
+            z.writestr('classes.dex', bundle.POLICY_ABI + bundle.TASK_ABI + bundle.NATIVE_INPUT_ABI + bundle.CHANNELS_ABI + bundle.FRAMEWORK_ABI + b'Lcom/android/server/wm/LarksDroidApplicationCatalog;')
 
     def put(self, path, data):
         path = self.root / path
@@ -47,9 +47,9 @@ class BundleTests(unittest.TestCase):
     def test_direct_framework_peers_and_notification_deltas_must_match(self):
         for relative, marker in [(bundle.POLICY_JAR, bundle.FRAMEWORK_ABI),
                                  (bundle.POLICY_NATIVE, bundle.FRAMEWORK_ABI),
-                                 (pathlib.Path('usr/bin/droidloomd'), bundle.FRAMEWORK_ABI),
-                                 (pathlib.Path('usr/bin/droidloom-applications'), bundle.FRAMEWORK_ABI),
-                                 (pathlib.Path('usr/bin/droidloom-wayland'), bundle.NOTIFICATIONS_ABI),
+                                 (pathlib.Path('usr/bin/larksdroidd'), bundle.FRAMEWORK_ABI),
+                                 (pathlib.Path('usr/bin/larksdroid-applications'), bundle.FRAMEWORK_ABI),
+                                 (pathlib.Path('usr/bin/larksdroid-wayland'), bundle.NOTIFICATIONS_ABI),
                                  (bundle.RUNTIME / 'systemui/SystemUI.apk', bundle.NOTIFICATIONS_ABI)]:
             with self.subTest(artifact=relative):
                 path = self.root / relative
@@ -68,7 +68,7 @@ class BundleTests(unittest.TestCase):
         path = self.root / path
         path.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(path, 'w') as z:
-            z.writestr('classes.dex', f'DROIDLOOM_INPUT_ABI={version};'.encode() + bundle.TASK_ABI + bundle.NATIVE_INPUT_ABI + bundle.CHANNELS_ABI + bundle.NOTIFICATIONS_ABI)
+            z.writestr('classes.dex', f'LARKSDROID_INPUT_ABI={version};'.encode() + bundle.TASK_ABI + bundle.NATIVE_INPUT_ABI + bundle.CHANNELS_ABI + bundle.NOTIFICATIONS_ABI)
 
     def test_native_receiver_cannot_be_mixed_with_old_support_or_framework(self):
         for relative in [bundle.POLICY_NATIVE, bundle.POLICY_JAR, bundle.COMPOSER]:
@@ -91,7 +91,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(bundle.verify(self.root)['input_protocol'], 5)
 
     def test_direct_input_requires_matching_composer_and_presenter(self):
-        for relative in [bundle.COMPOSER, pathlib.Path('usr/bin/droidloom-wayland')]:
+        for relative in [bundle.COMPOSER, pathlib.Path('usr/bin/larksdroid-wayland')]:
             path = self.root / relative
             original = path.read_bytes()
             path.write_bytes(original.replace(bundle.DIRECT_INPUT_ABI, b''))
@@ -100,7 +100,7 @@ class BundleTests(unittest.TestCase):
             path.write_bytes(original)
 
     def test_stock_or_mismatched_policy_native_is_rejected(self):
-        for data in [elf(), elf() + b'DROIDLOOM_WINDOW_POLICY_ABI=2;',
+        for data in [elf(), elf() + b'LARKSDROID_WINDOW_POLICY_ABI=2;',
                      elf(machine=183) + bundle.POLICY_ABI]:
             with self.subTest(data=data):
                 self.put(bundle.POLICY_NATIVE, data)
@@ -108,7 +108,7 @@ class BundleTests(unittest.TestCase):
                     bundle.seal(self.root)
 
     def test_old_task_launcher_cannot_be_paired_with_new_framework(self):
-        self.put(bundle.RUNTIME / 'bin/droidloom-task-launcher', elf())
+        self.put(bundle.RUNTIME / 'bin/larksdroid-task-launcher', elf())
         with self.assertRaisesRegex(ValueError, 'retired support artifact'):
             bundle.seal(self.root)
 
@@ -121,9 +121,9 @@ class BundleTests(unittest.TestCase):
                     with zipfile.ZipFile(path) as z:
                         dex = z.read('classes.dex')
                     with zipfile.ZipFile(path, 'w') as z:
-                        z.writestr('classes.dex', dex.replace(bundle.TASK_ABI, b'DROIDLOOM_TASK_BACKEND_ABI=1;'))
+                        z.writestr('classes.dex', dex.replace(bundle.TASK_ABI, b'LARKSDROID_TASK_BACKEND_ABI=1;'))
                 else:
-                    path.write_bytes(original.replace(bundle.TASK_ABI, b'DROIDLOOM_TASK_BACKEND_ABI=1;'))
+                    path.write_bytes(original.replace(bundle.TASK_ABI, b'LARKSDROID_TASK_BACKEND_ABI=1;'))
                 with self.assertRaisesRegex(ValueError, 'task backend ABI'):
                     bundle.seal(self.root)
                 path.write_bytes(original)
@@ -135,12 +135,12 @@ class BundleTests(unittest.TestCase):
         self.assertFalse((self.root / bundle.MANIFEST).exists())
 
     def test_legacy_binary_cannot_be_stamped_from_current_sources(self):
-        self.put(bundle.COMPOSER, elf().split(b'DROIDLOOM_')[0])
+        self.put(bundle.COMPOSER, elf().split(b'LARKSDROID_')[0])
         with self.assertRaisesRegex(ValueError, 'missing.*metadata'):
             bundle.seal(self.root)
 
     def test_retired_support_process_is_rejected(self):
-        self.jar(bundle.RUNTIME / 'ime/droidloom-input-bridge.jar', 4)
+        self.jar(bundle.RUNTIME / 'ime/larksdroid-input-bridge.jar', 4)
         with self.assertRaisesRegex(ValueError, 'retired support artifact'):
             bundle.seal(self.root)
 
@@ -168,7 +168,7 @@ class BundleTests(unittest.TestCase):
             bundle.verify(self.root)
 
     def test_host_and_android_architectures_match(self):
-        self.put('usr/bin/droidloomctl', elf(machine=183))
+        self.put('usr/bin/larksdroidctl', elf(machine=183))
         with self.assertRaisesRegex(ValueError, 'architectures'):
             bundle.seal(self.root)
 

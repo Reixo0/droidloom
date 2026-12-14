@@ -1,6 +1,6 @@
 Subject: [PATCH] build: leave ro.hwui.use_vulkan unset when the board does not choose
 
-Droidloom sets it at boot from the Vulkan probe when HWUI's Vulkan
+LarksDroid sets it at boot from the Vulkan probe when HWUI's Vulkan
 requirements are met. An empty build.prop value would make it read-only.
 
 diff --git a/core/sysprop_config.mk b/core/sysprop_config.mk

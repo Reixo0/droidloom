@@ -1,13 +1,13 @@
-# Droidloom
+# LarksDroid
 
-Droidloom runs Android apps as separate Linux Wayland windows. Android's own
+LarksDroid runs Android apps as separate Linux Wayland windows. Android's own
 userspace (ART, Binder, Zygote and system_server) runs on your Linux kernel in
 its own namespaces: no virtual machine, no emulator and no Android desktop in a
 box. Each app gets its own window with GPU acceleration and zero-copy buffers,
 next to your other apps.
 
 <p align="center">
-  <img src="assets/screenshots/whatsapp.png" alt="WhatsApp running in a separate Linux desktop window through Droidloom, with its Android process visible in the terminal below" width="640">
+  <img src="assets/screenshots/whatsapp.png" alt="WhatsApp running in a separate Linux desktop window through LarksDroid, with its Android process visible in the terminal below" width="640">
 </p>
 
 This is an early preview. Prebuilt pacman packages are published for x86_64
@@ -51,10 +51,10 @@ install them through the repository as below.
 - **Desktop or mobile windows.** Desktop mode opens phone-sized windows and
   remembers each app's size; mobile mode fills the screen. Choose per app.
 - **Performance hints honored.** Android's frame threads report their work to
-  Droidloom's power HAL, which raises their CPU utilization floor while they
+  LarksDroid's power HAL, which raises their CPU utilization floor while they
   draw, so a burst of drawing does not start on a slow core at its lowest
   frequency.
-- **Debuggable without sudo.** `droidloomctl logs` and `droidloomctl crashes`
+- **Debuggable without sudo.** `larksdroidctl logs` and `larksdroidctl crashes`
   work as your user, even while Android is still booting.
 
 Apps run so far include WhatsApp, Telegram, Discord, Firefox, TikTok, Google
@@ -70,29 +70,29 @@ to Everness.
 
 ## Any Wayland compositor
 
-Droidloom needs only standard protocols: `xdg-shell`, `linux-dmabuf` v4 and
+LarksDroid needs only standard protocols: `xdg-shell`, `linux-dmabuf` v4 and
 `linux-drm-syncobj`. It has been tested on Hyprland and
-[Denial](https://github.com/denialwm/denial).
+[Larks](https://github.com/Reixo0/larks).
 
 A compositor can do more through three optional, product-neutral protocols.
-Denial implements them, and any compositor can:
+Larks implements them, and any compositor can:
 
-- **Insets** (`denial_insets_v1`): the compositor reports its status bar and
+- **Insets** (`larks_insets_v1`): the compositor reports its status bar and
   navigation areas, and apps lay out around them through ordinary
   `WindowInsets`, as on a phone.
-- **Frame timeline** (`denial_frame_timeline_v1`): each frame is granted with a
+- **Frame timeline** (`larks_frame_timeline_v1`): each frame is granted with a
   latch deadline, so Android renders for the exact refresh the compositor will
   show instead of running its own timer.
-- **On-screen keyboard** (`denial_text_input_panel_v1`): Android's show and
+- **On-screen keyboard** (`larks_text_input_panel_v1`): Android's show and
   hide keyboard requests drive the compositor's on-screen keyboard.
 
 Their contracts are in [docs/contracts](docs/contracts).
 
 <p align="center">
-  <img src="assets/screenshots/pad-endfield.webp" alt="Arknights: Endfield and Arknights tiled next to htop on a OnePlus Pad 4 running Denial" width="720">
+  <img src="assets/screenshots/pad-endfield.webp" alt="Arknights: Endfield and Arknights tiled next to htop on a OnePlus Pad 4 running Larks" width="720">
   <br>
   <em>Arknights: Endfield and Arknights next to htop on a OnePlus Pad 4 running
-  Denial. htop lists the game as an ordinary Linux process.</em>
+  Larks. htop lists the game as an ordinary Linux process.</em>
 </p>
 
 ## Install the preview
@@ -110,15 +110,15 @@ first-time setup and **[installing APKs](docs/INSTALL.md#5-install-an-apk)**.
 2. Run `sh install.sh` to add the pacman repository and install or update both
    packages. It picks the x86_64 or aarch64 repository for your machine, asks
    for administrator access and keeps pacman's confirmation before a full
-   system upgrade. Droidloom packages are currently unsigned over HTTPS; this
-   policy is scoped to the Droidloom repository. Later updates arrive through
+   system upgrade. LarksDroid packages are currently unsigned over HTTPS; this
+   policy is scoped to the LarksDroid repository. Later updates arrive through
    normal `sudo pacman -Syu`.
-3. From your normal Wayland desktop terminal, run `droidloomctl start`. First start
+3. From your normal Wayland desktop terminal, run `larksdroidctl start`. First start
    requests administrator authentication to create Android data, runtime
    configuration and the system-service permission. The guide includes an explicit
    setup command if the authentication prompt is unavailable.
-4. Try `droidloomctl launch com.android.settings`, then install your APKs with
-   `droidloomctl install /path/to/application.apk`.
+4. Try `larksdroidctl launch com.android.settings`, then install your APKs with
+   `larksdroidctl install /path/to/application.apk`.
 
 Startup is manual; launching an app does not start a stopped runtime. Google
 apps are not included; an experimental
@@ -126,23 +126,23 @@ apps are not included; an experimental
 supply. Read **[known issues](docs/KNOWN_ISSUES.md)** for compatibility limits
 and workarounds.
 
-## Use Droidloom
+## Use LarksDroid
 
 ```console
-droidloomctl start                      # or: droidloomctl start --mode mobile
-droidloomctl applications
-droidloomctl install ~/Downloads/app.apk
-droidloomctl launch com.android.settings
-droidloomctl window-mode windowed --width 900 --height 1200 --package org.mozilla.firefox
-droidloomctl dpi 160
-droidloomctl logs com.whatsapp -n 500
-droidloomctl crashes
-droidloomctl backup ~/android-backup.tar.zst
-droidloomctl stop
+larksdroidctl start                      # or: larksdroidctl start --mode mobile
+larksdroidctl applications
+larksdroidctl install ~/Downloads/app.apk
+larksdroidctl launch com.android.settings
+larksdroidctl window-mode windowed --width 900 --height 1200 --package org.mozilla.firefox
+larksdroidctl dpi 160
+larksdroidctl logs com.whatsapp -n 500
+larksdroidctl crashes
+larksdroidctl backup ~/android-backup.tar.zst
+larksdroidctl stop
 ```
 
 `install` updates an app that is already installed and keeps its data.
-`backup` writes all of Android's storage to one file, and `sudo droidloomctl
+`backup` writes all of Android's storage to one file, and `sudo larksdroidctl
 restore FILE` puts it back ([details](docs/INSTALL.md#back-up-and-restore-android)). See
 [desktop integration](docs/desktop-integration.md) for windows, clipboard,
 notifications and diagnostics.
@@ -154,7 +154,7 @@ checks. One Rust command builds the modified Android components, host binaries
 and both pacman packages, without host sudo:
 
 ```console
-cargo run --locked -j 1 -p droidloom-package -- build
+cargo run --locked -j 1 -p larksdroid-package -- build
 ```
 
 Add `--architecture aarch64 --sysroot PATH` to cross-build the aarch64 packages
@@ -174,6 +174,10 @@ Run `cargo check --locked --workspace -j 1` to check host Rust code. This does n
 build Android or install anything. Generated sources, images and packages are
 not tracked in Git.
 
-Droidloom's original code is **GPL-3.0-or-later**. See [LICENSE](LICENSE),
+LarksDroid's original code is **GPL-3.0-or-later**. See [LICENSE](LICENSE),
 [the complete GPLv3 text](LICENSES/GPL-3.0-or-later.txt) and
 [third-party licenses](THIRD_PARTY.md).
+
+## Origin
+
+LarksDroid started as a fork of [Droidloom](https://github.com/denialwm/droidloom) by Doctor Logix and is distributed under the same licence (GPL-3.0, see LICENSE).

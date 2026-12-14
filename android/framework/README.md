@@ -1,6 +1,6 @@
 # Framework integration boundary
 
-`droidloom-home` is the cell's idle HOME destination: one SDK-only Java activity
+`larksdroid-home` is the cell's idle HOME destination: one SDK-only Java activity
 with an opaque static background and hardware acceleration disabled. It has no
 launcher entry, permissions, services, timers, or wake locks. Its task stays alive
 under Android's ordinary lifecycle and is never registered for native export.
@@ -8,29 +8,29 @@ The activity is direct-boot aware, so once installed it is HOME from the start o
 boot: Android draws it to end the boot animation and never starts Settings for
 its `FallbackHome`. Before the first install, `FallbackHome` finishes into it.
 
-The independent `droidloom-home-setup` init oneshot installs the signed APK and
+The independent `larksdroid-home-setup` init oneshot installs the signed APK and
 selects it as user 0's default HOME after boot. The APK and script use the existing
-`/droidloom/ime` support directory, shared with keyboard provisioning. Updates
+`/larksdroid/ime` support directory, shared with keyboard provisioning. Updates
 replace the APK only when its digest changes and reassert HOME resolution on every
-boot. After verifying HOME resolves to DroidloomHome, setup disables stock
+boot. After verifying HOME resolves to LarksDroidHome, setup disables stock
 `com.android.launcher3` for user 0 and force-stops any residual process.
 Its base APK and data are retained; no Settings component is disabled. To undo
 that package policy, use Android's `cmd package enable --user 0 com.android.launcher3`
 and change provisioning before the next boot.
-The existing composer init file imports `/droidloom/ime/droidloom-home.rc`, so
+The existing composer init file imports `/larksdroid/ime/larksdroid-home.rc`, so
 provisioning does not require adding a file to the immutable vendor image.
 
-`droidloom-systemui` replaces the stock SystemUI APK with a platform-signed,
+`larksdroid-systemui` replaces the stock SystemUI APK with a platform-signed,
 persistent service built from scratch. It registers the pinned `IStatusBar`
 interface and implements the minimum keyguard boot callbacks, with no windows,
 render loop, notification renderer, or resource bundle. Generated Binder
 adapters preserve the platform transaction layout and reject callers outside
-root/system. Regenerate them with `python3 tools/droidloom-systemui-stubs` when
+root/system. Regenerate them with `python3 tools/larksdroid-systemui-stubs` when
 advancing the pinned framework interfaces; `--check` verifies the checked-in
 adapters. The updater also checks their source hashes against the build inputs.
 
 Biometric prompts open no window: the host marks the sensor and runs the reader
-(under Denial, through `denial-fingerprint-verify-v1`), so the asking app stays
+(under Larks, through `larks-fingerprint-verify-v1`), so the asking app stays
 in front. SystemUI starts the sensor at once, answers a match as confirmed and
 hands any error other than a rejected finger or a timeout to the app. A prompt
 with no sensor to use, such as a credential-only request, cancels without
@@ -39,7 +39,7 @@ settings tile requests return a negative result, and text toasts complete their
 hidden callback and release the framework token. Screenshot requests complete
 without an image, media projection requests cancel, and shell/proto output file
 descriptors close. A cell with an Android credential is reported as locked until the
-framework verifies Droidloom's own; there is no credential-entry UI. Desktop locking
+framework verifies LarksDroid's own; there is no credential-entry UI. Desktop locking
 and notification presentation belong to the host.
 
 The same process hosts event-driven clipboard and notification adapters. Private
@@ -57,7 +57,7 @@ are skipped to avoid duplicating their children. Inline replies and custom Andro
 notification layouts have no mapping in this initial standard D-Bus adapter.
 Retry timers run only while a transport is disconnected.
 
-`DroidloomNotificationProbe` and the presenter's `notification-test-server`
+`LarksDroidNotificationProbe` and the presenter's `notification-test-server`
 example support headless integration checks on a private D-Bus. The probe's
 actions use broadcasts and its channel has no sound or vibration. Neither test
 component belongs in production packaging. Visible desktop tests remain subject
@@ -66,16 +66,16 @@ to the workspace's explicit-trigger rules.
 The APK overlays `/system_ext/priv-app/SystemUI/SystemUI.apk`. Because Android's
 package parser cache uses the immutable containing directory's timestamp, the
 supervisor invalidates only SystemUI's parser cache before Android starts. This
-also covers rollback to the stock APK. The `DroidloomSystemUIProbe` build target
+also covers rollback to the stock APK. The `LarksDroidSystemUIProbe` build target
 checks callback completion and Binder caller guards under Android shell UID
 2000, without creating windows, prompts, notifications, or input events.
 
 Only narrowly reviewed Android framework patches belong here. Package/task,
 notification, clipboard, inset, lifecycle, and power-policy integration should
-prefer a Droidloom system service over broad framework changes.
+prefer a LarksDroid system service over broad framework changes.
 
-`0007-droidloom-detected-vulkan-capabilities.patch` fills Vulkan package features
-during SystemConfig initialization, gated to the Droidloom product and system
+`0007-larksdroid-detected-vulkan-capabilities.patch` fills Vulkan package features
+during SystemConfig initialization, gated to the LarksDroid product and system
 process. The native probe uses Android's loader and checks hardware device type,
 graphics queues, Android hardware levels and version-specific buffer/sync interop.
 The detected version comes from a device supporting the detected level; separate
@@ -91,31 +91,31 @@ interop and two queues in its first graphics family. Apps read it when they
 start; `debug.hwui.renderer` still overrides it and a product value is kept.
 
 Run the driver-independent native fixtures and Java failure-boundary checks with
-`cargo test --locked -j 1 -p droidloom-update --test vulkan_capabilities -- --ignored`.
+`cargo test --locked -j 1 -p larksdroid-update --test vulkan_capabilities -- --ignored`.
 These checks require the prepared AOSP Vulkan headers and a host JDK/C++ compiler.
 
-`0008-droidloom-skip-absent-virtualization.patch` does not start AVF's
+`0008-larksdroid-skip-absent-virtualization.patch` does not start AVF's
 `VirtualizationSystemService` when `virtualizationservice` is absent, as it is in
 the classpath-only `com.android.virt` projection (see `android/apex-compat`).
 The service would wait forever for its maintenance binder, in the daily idle
 job and after every package removal.
 
-`0009-droidloom-host-fingerprint-enrollment.patch` makes Droidloom's fingerprint
+`0009-larksdroid-host-fingerprint-enrollment.patch` makes LarksDroid's fingerprint
 HAL (`android/authentication`) the owner of its enrollment. The host's fprintd
 fingers are one Android template: internal cleanup adopts it instead of deleting
 it, and drops it when the host has no fingers or Android no credential. The HAL
-replaces `generation` in `/data/vendor/droidloom-authentication` when the
+replaces `generation` in `/data/vendor/larksdroid-authentication` when the
 enrollment or its authenticator ID changes; the provider then enumerates again
 and reloads the authenticator IDs.
 
-`0010-droidloom-host-turns-fullscreen-tasks.patch` keeps fixed-orientation
-letterboxing off Droidloom's fullscreen tasks. Phone-layout apps are fullscreen
+`0010-larksdroid-host-turns-fullscreen-tasks.patch` keeps fixed-orientation
+letterboxing off LarksDroid's fullscreen tasks. Phone-layout apps are fullscreen
 tasks (the host gives them the whole display) on a display that ignores
 orientation requests: the host turns it for the front app's requested orientation,
 and until then the activity keeps the display's orientation, as on a phone.
 Letterboxed as on a tablet, apps such as YouTube gave up their landscape request.
 
-`DroidloomCredential` gives Android user 0 a random 32-character password that
+`LarksDroidCredential` gives Android user 0 a random 32-character password that
 nobody types. The lifecycle daemon keeps it beside the cell's storage on the
 host, readable by root alone, and gives it to system_server at each start
 (`CREDENTIAL`), after checking that the framework's socket belongs to a
@@ -123,7 +123,7 @@ system-user child of the cell's zygote; it never enters Android's storage.
 Fingerprints and auth-bound keys need a credential, and the gatekeeper's secure
 user ID comes from it. Once the user reaches its locked boot and the password
 has arrived, the framework verifies it, which unlocks the user, and
-sets `sys.droidloom.credential=verified`, then asks the activity manager to run
+sets `sys.larksdroid.credential=verified`, then asks the activity manager to run
 every process's property callbacks; SystemUI then reports the keyguard gone. The
 window manager marks the keyguard showing before a timeout lock, so SystemUI
 tells the state again on each timeout request.
@@ -131,17 +131,17 @@ tells the state again on each timeout request.
 The keyguard also follows the host session's lock. The lifecycle daemon reads
 logind's `LockedHint` for the owner's graphical session, which the compositor
 sets, and sends each change to the framework (`HOST_LOCK`). The framework sets
-`sys.droidloom.host_locked`; SystemUI reports the keyguard showing while it is
+`sys.larksdroid.host_locked`; SystemUI reports the keyguard showing while it is
 `1` and tells Trust, which locks Keystore's keys that need an unlocked device.
-At each host unlock the framework verifies the Droidloom credential first, which
+At each host unlock the framework verifies the LarksDroid credential first, which
 unlocks those keys again.
-A credential Droidloom did not set is left alone, and the cell stays locked.
+A credential LarksDroid did not set is left alone, and the cell stays locked.
 
-`droidloom-window-policy` implements the Droidloom replacement for
-PhoneWindowManager. `0004-droidloom-window-policy.patch` selects it at the existing
-SystemServer policy injection point only for the Droidloom task-window product.
+`larksdroid-window-policy` implements the LarksDroid replacement for
+PhoneWindowManager. `0004-larksdroid-window-policy.patch` selects it at the existing
+SystemServer policy injection point only for the LarksDroid task-window product.
 It implements `WindowManagerPolicy` directly. The Rust crate
-`droidloom-android-policy` owns screen generations/readiness, key routing and
+`larksdroid-android-policy` owns screen generations/readiness, key routing and
 window authorization. Its Java adapter collects Android permission facts and
 performs framework effects, retaining `KeyguardServiceDelegate`, AppOps and WMS
 window-token validation. It never instantiates PhoneWindowManager. The Rust
@@ -166,32 +166,32 @@ Task publication and direct native input are described below. See
 Build the paired framework artifacts without installing or restarting anything:
 
 ```console
-cargo run --locked -j 1 -p droidloom-update -- --jobs 1 framework-build --work .work/arch/build
+cargo run --locked -j 1 -p larksdroid-update -- --jobs 1 framework-build --work .work/arch/build
 ```
 
-Add `--product droidloom_arm64` for ARM64. Pure policy tests run with
-`cargo test --locked -j 1 -p droidloom-android-policy`. The JNI probe executes the
+Add `--product larksdroid_arm64` for ARM64. Pure policy tests run with
+`cargo test --locked -j 1 -p larksdroid-android-policy`. The JNI probe executes the
 actual native engine under a host JVM without Android, windows or input events:
 
 ```console
-cargo build --locked -j 1 -p droidloom-android-policy
+cargo build --locked -j 1 -p larksdroid-android-policy
 mkdir -p .work/window-policy-tests
-ln -sfn ../../target/debug/libdroidloom_android_policy.so .work/window-policy-tests/libinputflinger.so
-javac -d .work/window-policy-tests android/framework/droidloom-window-policy/java/com/android/server/policy/DroidloomPolicyNative.java android/framework/droidloom-window-policy/tests/com/android/server/policy/NativePolicyTest.java
+ln -sfn ../../target/debug/liblarksdroid_android_policy.so .work/window-policy-tests/libinputflinger.so
+javac -d .work/window-policy-tests android/framework/larksdroid-window-policy/java/com/android/server/policy/LarksDroidPolicyNative.java android/framework/larksdroid-window-policy/tests/com/android/server/policy/NativePolicyTest.java
 java -Xcheck:jni -Djava.library.path=.work/window-policy-tests -cp .work/window-policy-tests com.android.server.policy.NativePolicyTest
 ```
 
-The native link hook is `android/inputflinger/0003-droidloom-window-policy.patch`.
+The native link hook is `android/inputflinger/0003-larksdroid-window-policy.patch`.
 The symlink gives the host probe the same JNI library name as Android. It stays
 under `.work`; it is never packaged as Android's `libinputflinger.so`.
 Before shipping, an authorized runtime check must confirm the policy line in
 `dumpsys window policy`, boot callbacks, display-off/on, Back/IME behavior,
 permission/overlay handling and locked behavior with a configured credential.
 
-`DroidloomTaskBackend` is the framework-owned task publication adapter, built
+`LarksDroidTaskBackend` is the framework-owned task publication adapter, built
 into `services.jar`. ActivityTaskManager lifecycle callbacks schedule a coalesced
 worker that copies attached leaf-task identities under WMS's global lock. The
-Rust backend (`droidloom-window-policy/src/tasks.rs`) registers them with the
+Rust backend (`larksdroid-window-policy/src/tasks.rs`) registers them with the
 existing root/system Composer socket after releasing the lock. Socket operations
 have bounded timeouts; a stalled peer does not hold the window-management lock.
 No external TaskStackListener, stack-list parsing or discovery subprocess remains.
@@ -199,7 +199,7 @@ No external TaskStackListener, stack-list parsing or discovery subprocess remain
 Host launches use a root-authenticated native RPC in the existing system_server.
 Rust owns the bounded wire codec and listeners; Java calls Android's existing
 setup, density and ActivityStarter APIs. The task launcher executable and its
-`cmd` children are retired. The diagnostic `cmd activity_task droidloom-launch`
+`cmd` children are retired. The diagnostic `cmd activity_task larksdroid-launch`
 remains restricted to root, system or shell. Both paths support user 0/display 0
 and use ActivityStarter's real
 launch completion record rather than matching package names from a task dump.
@@ -231,12 +231,12 @@ native object and framework incarnation captured at publication. Rust validates
 both against its current registration. A separate system-server receiver checks the actual attached task,
 incarnation, user and display under WMS's lock, then calls ATMS's normal focus,
 resize/transition and removal paths. Socket reads/acknowledgements never hold
-that lock. A window Denial minimizes (xdg `suspended`) hides its task with the
+that lock. A window Larks minimizes (xdg `suspended`) hides its task with the
 task-organizer force-hidden flag, so the app pauses and stops as when leaving
 an app on a phone and stays stopped if Android reorders tasks. Show and host
 focus clear the flag; focus brings the task forward. This control path makes no task-list query or reflective call.
 
-The `DisplayContent` hunk of `0005-droidloom-authoritative-tasks.patch` reports
+The `DisplayContent` hunk of `0005-larksdroid-authoritative-tasks.patch` reports
 every shown `FLAG_KEEP_SCREEN_ON` window of the default display to the backend
 during surface placement. The task's publication carries the flag, and the host
 keeps its displays on while that task's window is visible.
@@ -250,18 +250,18 @@ Idle receivers sleep on events; host-originated focus does not echo activation.
 Rebuild all affected Android peers together:
 
 ```console
-cargo run --locked -j 1 -p droidloom-update -- --jobs 8 framework-build --tasks --work .work/arch/build --product droidloom_x86_64
-cargo test --locked -j 1 -p droidloom-android-policy -p droidloom-supervisor -p droidloom-task-control -p droidloom-applications
+cargo run --locked -j 1 -p larksdroid-update -- --jobs 8 framework-build --tasks --work .work/arch/build --product larksdroid_x86_64
+cargo test --locked -j 1 -p larksdroid-android-policy -p larksdroid-supervisor -p larksdroid-task-control -p larksdroid-applications
 ```
 
-The focused build also compiles and stages their Droidloom shared-library
+The focused build also compiles and stages their LarksDroid shared-library
 dependencies, so a new executable cannot retain an old task-control codec.
 When testing over an older installation, also build and activate the matching
-`droidloom-wayland` host presenter. It must advertise the private protocol's
+`larksdroid-wayland` host presenter. It must advertise the private protocol's
 required capabilities, including display power; a stale presenter can reject
-the rebuilt Composer before Android boots. Restart Droidloom after selecting
+the rebuilt Composer before Android boots. Restart LarksDroid after selecting
 the matching components.
-Bundle checks require `DROIDLOOM_TASK_BACKEND_ABI=6;` in services, InputFlinger,
+Bundle checks require `LARKSDROID_TASK_BACKEND_ABI=6;` in services, InputFlinger,
 the launch client and Composer. Runtime acceptance must cover cold/reused
 launches, aliases/trampolines, permission/authentication handoffs, Play Store
 Open, deep links, shares, task removal/reuse and Composer reconnects. Unit and
@@ -277,11 +277,11 @@ For manual desktop acceptance after activating a matching build:
    multiple windows from the same app and check the intended task is removed.
 4. Check launcher-created and Android-originated windows (for example Play
    Store Open or a deep link) with the same focus/resize/close operations.
-5. During an authorized Droidloom-only restart, verify the command receiver
+5. During an authorized LarksDroid-only restart, verify the command receiver
    reconnects and no stale close/resize affects a newly opened task.
 
 Routed input is received inside `libinputflinger`. Rust owns its listening socket
-below `/dev/socket/droidloom-framework`, a system-owned private directory. The
+below `/dev/socket/larksdroid-framework`, a system-owned private directory. The
 existing policy's systemReady hook starts it without a support process or FD relay.
 The Rust receiver validates fixed 48-byte input ABI 7 records, including the
 framework task incarnation, and tracks gestures, repeats and modifiers. A small
@@ -340,7 +340,7 @@ Framework readiness waits for both WMS policy and the ATMS backend, in either
 callback order. The startup gate has a host Java regression test:
 
 ```console
-javac -d .work/framework-startup-tests android/framework/droidloom-window-policy/java/com/android/server/wm/DroidloomFrameworkStartup.java android/framework/droidloom-window-policy/tests/com/android/server/wm/FrameworkStartupTest.java
+javac -d .work/framework-startup-tests android/framework/larksdroid-window-policy/java/com/android/server/wm/LarksDroidFrameworkStartup.java android/framework/larksdroid-window-policy/tests/com/android/server/wm/FrameworkStartupTest.java
 java -cp .work/framework-startup-tests com.android.server.wm.FrameworkStartupTest
 ```
 
@@ -362,13 +362,13 @@ host display cycling still need acceptance on each target. These checks establis
 the removed process and relay hops, without claiming measured latency or net RSS
 savings.
 
-`0001-droidloom-bottom-navigation-insets.patch` is the narrow system-server
+`0001-larksdroid-bottom-navigation-insets.patch` is the narrow system-server
 exception for host system bars. Android's freeform policy strips system-bar
 insets, so the patch supplies the host's status bar, gesture navigation bar,
-mandatory gestures and back-gesture edges, sized as Denial draws them, after
+mandatory gestures and back-gesture edges, sized as Larks draws them, after
 that policy and to activity WindowMetrics. A window that hides a bar
 (immersive mode) gets that source hidden and the host is told. It is enabled
-only by Droidloom's existing read-only task-window product marker. See
+only by LarksDroid's existing read-only task-window product marker. See
 [`navigation-insets.md`](../../docs/contracts/navigation-insets.md) for the API,
 explicit services build, packaging and validation contract.
 

@@ -1,0 +1,9 @@
+[Unit]
+Description=LarksDroid private Android audio endpoint
+PartOf=larksdroid.service
+
+[Socket]
+ListenSequentialPacket=%t/larksdroid/audio.sock
+SocketMode=0666
+DirectoryMode=0700
+RemoveOnStop=true

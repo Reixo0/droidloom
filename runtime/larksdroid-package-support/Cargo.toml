@@ -1,0 +1,17 @@
+[package]
+name = "larksdroid-package-support"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "larksdroid-package-helper"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+larksdroid-supervisor = { path = "../larksdroid-supervisor" }

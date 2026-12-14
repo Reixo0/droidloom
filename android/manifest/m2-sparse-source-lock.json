@@ -172,7 +172,7 @@
       "path": "external/e2fsprogs",
       "name": "platform/external/e2fsprogs",
       "commit": "3eb17241db7cd4408cc1bce9d25b602465ace8ff",
-      "purpose": "Pinned ext4 filesystem tools required to create the Droidloom vendor image"
+      "purpose": "Pinned ext4 filesystem tools required to create the LarksDroid vendor image"
     },
     {
       "path": "external/eigen",
@@ -376,7 +376,7 @@
       "path": "external/jarjar",
       "name": "platform/external/jarjar",
       "commit": "384ed55d6afe79ec6a143118c2cdd422e68c8e42",
-      "purpose": "Pinned Java bytecode repackager required to build the Droidloom Android input bridge"
+      "purpose": "Pinned Java bytecode repackager required to build the LarksDroid Android input bridge"
     },
     {
       "path": "external/jsoncpp",
@@ -514,7 +514,7 @@
       "path": "external/rust/android-crates-io",
       "name": "platform/external/rust/android-crates-io",
       "commit": "1f5e95cd6e996995023c9c0f7df0f15a8a43269e",
-      "purpose": "Pinned serde and thiserror dependencies for Droidloom Rust vendor modules"
+      "purpose": "Pinned serde and thiserror dependencies for LarksDroid Rust vendor modules"
     },
     {
       "path": "external/rust/crates/openssl",
@@ -646,7 +646,7 @@
       "path": "frameworks/base",
       "name": "platform/frameworks/base",
       "commit": "94b4c163b7dfe5ce3607f7bb8456f9573f7de57d",
-      "purpose": "Pinned framework inputs required by libbinder and Droidloom task-scoped input injection",
+      "purpose": "Pinned framework inputs required by libbinder and LarksDroid task-scoped input injection",
       "sparse_paths": [
         "api",
         "cmds/am/proto",
@@ -1067,7 +1067,7 @@
       "path": "prebuilts/r8",
       "name": "platform/prebuilts/r8",
       "commit": "65fe8f9f5c6769d35f91fe67b786b767a2db5249",
-      "purpose": "Pinned Android DEX compiler required to package the Droidloom Android input bridge"
+      "purpose": "Pinned Android DEX compiler required to package the LarksDroid Android input bridge"
     },
     {
       "path": "prebuilts/rust",
@@ -1194,7 +1194,7 @@
       "path": "system/extras",
       "name": "platform/system/extras",
       "commit": "1289e9b3f282909eec6e80414e14dcc207bda439",
-      "purpose": "Pinned ext4 image-builder configuration required by the Droidloom vendor partition",
+      "purpose": "Pinned ext4 image-builder configuration required by the LarksDroid vendor partition",
       "sparse_paths": [
         "ext4_utils",
         "f2fs_utils",
@@ -1350,7 +1350,7 @@
       "path": "system/sepolicy",
       "name": "platform/system/sepolicy",
       "commit": "e066568e98d86db31a9346d30977f3632fa7073c",
-      "purpose": "Droidloom Android SELinux policy"
+      "purpose": "LarksDroid Android SELinux policy"
     },
     {
       "path": "system/server_configurable_flags",
@@ -2046,13 +2046,13 @@
       "path": "external/libfuse",
       "name": "platform/external/libfuse",
       "commit": "47f83ca03e9ce8f8dc014605d059e3377ad2eafe",
-      "purpose": "FUSE headers required by fuseMedia BPF dependency of the Droidloom vendor image"
+      "purpose": "FUSE headers required by fuseMedia BPF dependency of the LarksDroid vendor image"
     },
     {
       "path": "external/angle",
       "name": "platform/external/angle",
       "commit": "1f4500d3906c24de59eec5b9cda17a2ad2a8ba2d",
-      "purpose": "ANGLE GLES-on-Vulkan libraries, rebuilt from the base image's commit so games on ANGLE can carry Droidloom fixes"
+      "purpose": "ANGLE GLES-on-Vulkan libraries, rebuilt from the base image's commit so games on ANGLE can carry LarksDroid fixes"
     },
     {
       "path": "prebuilts/ndk",

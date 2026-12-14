@@ -110,7 +110,7 @@ index d3e538d..729f451 100644
      {
          mNativeExtensions.shaderFramebufferFetchEXT = true;
          mNativeExtensions.shaderFramebufferFetchARM = true;
-+        // Droidloom: coherent fetch also serves Qualcomm's noncoherent mode, whose barrier then
++        // LarksDroid: coherent fetch also serves Qualcomm's noncoherent mode, whose barrier then
 +        // has nothing to wait for.
 +        mNativeExtensions.shaderFramebufferFetchNoncoherentQCOM = true;
          // ANGLE correctly maps gl_LastFragColorARM to input attachment 0 and has no problem with

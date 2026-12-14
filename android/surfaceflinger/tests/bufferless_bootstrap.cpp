@@ -33,9 +33,9 @@ struct FenceTime {
     sp<Fence> fence;
     explicit FenceTime(sp<Fence> fence) : fence(std::move(fence)) {}
 };
-enum class DroidloomTimingStage { BootstrapQueue, BootstrapRequests };
-struct DroidloomTimingSpan {
-    DroidloomTimingSpan(DroidloomTimingStage, uint64_t, uint64_t = 0, uint64_t = 0) {}
+enum class LarksDroidTimingStage { BootstrapQueue, BootstrapRequests };
+struct LarksDroidTimingSpan {
+    LarksDroidTimingSpan(LarksDroidTimingStage, uint64_t, uint64_t = 0, uint64_t = 0) {}
     void outcome(bool) {}
     void stop() {}
 };
@@ -46,14 +46,14 @@ struct DisplaySurface {
 };
 struct SurfaceBase {
     virtual ~SurfaceBase() = default;
-    virtual bool prepareDroidloomHeadlessFrame(const sp<Fence>&) { return false; }
-    virtual bool queueDroidloomHeadlessFrame(float) { return false; }
+    virtual bool prepareLarksDroidHeadlessFrame(const sp<Fence>&) { return false; }
+    virtual bool queueLarksDroidHeadlessFrame(float) { return false; }
 };
-struct DroidloomNativeWindow { static constexpr int kCompleteHeadlessFrame = 0x444c0001; };
+struct LarksDroidNativeWindow { static constexpr int kCompleteHeadlessFrame = 0x444c0001; };
 struct NativeWindow {
     int requests = 0, lastFence = -2, result = NO_ERROR;
     int perform(NativeWindow* window, int operation, int fence) {
-        assert(window == this && operation == DroidloomNativeWindow::kCompleteHeadlessFrame);
+        assert(window == this && operation == LarksDroidNativeWindow::kCompleteHeadlessFrame);
         ++requests; lastFence = fence;
         return result;
     }
@@ -63,9 +63,9 @@ struct RenderSurface : SurfaceBase {
     DisplaySurface display;
     DisplaySurface* mDisplaySurface = &display;
     sp<NativeWindow> mNativeWindow = sp<NativeWindow>::make();
-    bool mDroidloomBufferlessReported = false;
-    bool prepareDroidloomHeadlessFrame(const sp<Fence>&) override;
-    bool queueDroidloomHeadlessFrame(float) override;
+    bool mLarksDroidBufferlessReported = false;
+    bool prepareLarksDroidHeadlessFrame(const sp<Fence>&) override;
+    bool queueLarksDroidHeadlessFrame(float) override;
 };
 struct LayerFE {
     sp<Fence> last;
@@ -95,9 +95,9 @@ struct Output {
         CompositionStrategyPredictionState strategyPrediction =
                 CompositionStrategyPredictionState::DISABLED;
     } state;
-    bool mDroidloomSkipBootstrapTarget = true;
-    sp<Fence> mDroidloomHeadlessFence;
-    uint64_t mDroidloomTimingFrame = 1;
+    bool mLarksDroidSkipBootstrapTarget = true;
+    sp<Fence> mLarksDroidHeadlessFence;
+    uint64_t mLarksDroidTimingFrame = 1;
     SurfaceBase* mRenderSurface;
     ColorProfile profile;
     ColorProfile* mDisplayColorProfile = &profile;
@@ -124,11 +124,11 @@ struct Output {
     void setHintSessionGpuFence(std::unique_ptr<FenceTime> fence) {
         ++hints; gpuFence = std::move(fence);
     }
-    bool finishDroidloomHeadlessFrame();
-    void prepareDroidloomHeadlessFrame();
+    bool finishLarksDroidHeadlessFrame();
+    void prepareLarksDroidHeadlessFrame();
     void finishFrame(GpuCompositionResult&&);
 };
-#include "DroidloomHeadlessMethods.inc"
+#include "LarksDroidHeadlessMethods.inc"
 
 void unsignaled(int fd) {
     uint64_t value = 0;
@@ -151,11 +151,11 @@ int main() {
         Output output(surface);
         LayerFE first, second, excluded;
         output.selected = {&first, &second};
-        output.mDroidloomHeadlessFence = fence;
+        output.mLarksDroidHeadlessFence = fence;
         output.powerHints = true;
         output.profile.wide = true;
         for (int i = 0; i < 128; ++i) {
-            output.prepareDroidloomHeadlessFrame();
+            output.prepareLarksDroidHeadlessFrame();
             // HWC may consume the borrowed pending fence during preparation.
             assert(surface.mNativeWindow->requests == i + 1);
             unsignaled(surface.mNativeWindow->lastFence);
@@ -165,7 +165,7 @@ int main() {
         assert(surface.display.advances == 128 && surface.display.ratio == 1.0f);
         assert(surface.mNativeWindow->requests == 128);
         assert(surface.mNativeWindow->lastFence == fence->get());
-        assert(surface.mTexture == nullptr && surface.mDroidloomBufferlessReported);
+        assert(surface.mTexture == nullptr && surface.mLarksDroidBufferlessReported);
         assert(first.last.get() == fence.get() && second.last.get() == fence.get());
         assert(!excluded.last && !output.expensive);
         assert(output.generatedProtected && output.generatedDataspace == ui::Dataspace::DISPLAY_P3);
@@ -178,20 +178,20 @@ int main() {
         RenderSurface surface;
         SurfaceBase unsupported;
         Output output(scenario == 7 ? unsupported : static_cast<SurfaceBase&>(surface));
-        output.mDroidloomHeadlessFence = sp<Fence>::make();
+        output.mLarksDroidHeadlessFence = sp<Fence>::make();
         GpuCompositionResult result;
-        if (scenario == 0) output.mDroidloomSkipBootstrapTarget = false;
-        if (scenario == 1) output.mDroidloomHeadlessFence = {};
+        if (scenario == 0) output.mLarksDroidSkipBootstrapTarget = false;
+        if (scenario == 1) output.mLarksDroidHeadlessFence = {};
         if (scenario == 2) output.state.usesClientComposition = false;
         if (scenario == 3) surface.mTexture = std::make_shared<int>(42);
         if (scenario == 4) output.state.strategyPrediction = CompositionStrategyPredictionState::SUCCESS;
         if (scenario == 5) output.state.strategyPrediction = CompositionStrategyPredictionState::FAIL;
         if (scenario == 6) result.buffer = true;
         if (scenario == 8) surface.mNativeWindow->result = -5;
-        output.prepareDroidloomHeadlessFrame();
+        output.prepareLarksDroidHeadlessFrame();
         output.finishFrame(std::move(result));
         assert(output.fallbackFrames == 1 && output.requests == 0);
-        assert(surface.display.advances == 0 && !surface.mDroidloomBufferlessReported);
+        assert(surface.display.advances == 0 && !surface.mLarksDroidBufferlessReported);
         assert(surface.mNativeWindow->requests ==
                 ((scenario == 2 || scenario == 4 || scenario == 5 || scenario == 6 || scenario == 8) ? 1 : 0));
         if (scenario == 3) assert(surface.mTexture && *surface.mTexture == 42);
@@ -200,16 +200,16 @@ int main() {
         RenderSurface surface;
         Output output(surface);
         output.state.isEnabled = false;
-        output.mDroidloomHeadlessFence = sp<Fence>::make();
-        output.prepareDroidloomHeadlessFrame();
+        output.mLarksDroidHeadlessFence = sp<Fence>::make();
+        output.prepareLarksDroidHeadlessFrame();
         output.finishFrame({});
         assert(output.fallbackFrames == 0 && surface.display.advances == 0);
         output.state.isEnabled = true;
-        output.mDroidloomSkipBootstrapTarget = true; // Next refresh selects the path again.
+        output.mLarksDroidSkipBootstrapTarget = true; // Next refresh selects the path again.
         output.engine.engine.protectedSupport = false;
         output.powerHints = output.gpuReporting = true;
         surface.display.result = -5;
-        output.prepareDroidloomHeadlessFrame();
+        output.prepareLarksDroidHeadlessFrame();
         output.finishFrame({});
         assert(output.fallbackFrames == 0 && surface.display.advances == 1);
         assert(surface.mNativeWindow->requests == 1 && surface.mNativeWindow->lastFence == -1);

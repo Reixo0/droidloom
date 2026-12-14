@@ -1,12 +1,12 @@
 # Pinned Mesa Android build
 
-Droidloom builds Mesa 26.2.8 from the archive and checksums in the source lock.
+LarksDroid builds Mesa 26.2.8 from the archive and checksums in the source lock.
 It uses Mesa's Android Meson wrapper with the pinned AOSP/Bionic compiler and
 Android API 37, rather than AOSP's incomplete generated Mesa Soong modules.
 
-`droidloom-mesa prepare` verifies the archive, applies the ordered `patches/`,
+`larksdroid-mesa prepare` verifies the archive, applies the ordered `patches/`,
 and records the resulting tree's identity. The maintained Rust Android builder
-in `tools/droidloom-update/src/android.rs` mirrors that tree into its temporary
+in `tools/larksdroid-update/src/android.rs` mirrors that tree into its temporary
 AOSP projection, applies the runtime patches below, and restores projected
 sources after building. The cached ARM64 build uses the same projection.
 
@@ -23,7 +23,7 @@ to the prepared source used by both native shader tools and Android libraries.
 
 The ARM64 product builds Gallium Freedreno, Panfrost and Zink, Vulkan Freedreno
 (Turnip), and both MSM and KGSL kernel interfaces. Native DRM remains the cell
-default. Droidloom's product does not enable the Mali Vulkan driver.
+default. LarksDroid's product does not enable the Mali Vulkan driver.
 Explicit `graphics_backend: "kgsl_dma_heap"` selects Zink over Turnip and the
 portable minigbm allocator; see `docs/architecture.md` for the device boundary.
 No software renderer is included.
@@ -67,7 +67,7 @@ dropped with Mesa 26.2.8, which carries the same fixes upstream):
   registers no BV bin preamble and keeps concurrent binning off on it. The BV
   amble replaced the BR one, which restores the CCU's GMEM state after a
   preemption; resumed render passes then wrote tiles to address 0. Same
-  change as the Moto's host Mesa (Phonewave `mesa-a722` 0002).
+  change as the Moto's host Mesa (LarksPhone `mesa-a722` 0002).
 
 Validate a new host using real Android allocations, raw DMA-BUF and native
 Android EGL imports, GPU rendering/readback, native fences and synchronized CPU
@@ -79,9 +79,9 @@ With the pinned AOSP checkout and host libdrm headers available, validate the
 actual allocator and minigbm layout helpers without hardware:
 
 ```sh
-cargo test --locked -j 1 -p droidloom-update --test dma_heap_layout -- --ignored
-cargo test --locked -j 1 -p droidloom-update --test libdrm_version -- --ignored
-cargo test --locked -j 1 -p droidloom-update --test panfrost_model -- --ignored
+cargo test --locked -j 1 -p larksdroid-update --test dma_heap_layout -- --ignored
+cargo test --locked -j 1 -p larksdroid-update --test libdrm_version -- --ignored
+cargo test --locked -j 1 -p larksdroid-update --test panfrost_model -- --ignored
 ```
 
 This covers the reported 576x1024 YV12 import failure, even widths through
@@ -101,7 +101,7 @@ KGSL cell, run it with the same environment as Android init:
 
 ```sh
 env MESA_LOADER_DRIVER_OVERRIDE=zink vendor.minigbm.allocator=dma_heap_images \
-  /data/local/tmp/droidloom-yv12-import
+  /data/local/tmp/larksdroid-yv12-import
 ```
 
 It opens no window and does not manipulate apps. Run only within authorized
@@ -127,8 +127,8 @@ Compile the non-UI worker test against the patched Mesa source:
 
 ```sh
 cc -Wall -Wextra -Werror -pthread -I /path/to/patched/mesa/src/util \
-  android/mesa/tests/background_cpu.c -o /tmp/droidloom-mesa-cpu-test
-/tmp/droidloom-mesa-cpu-test
+  android/mesa/tests/background_cpu.c -o /tmp/larksdroid-mesa-cpu-test
+/tmp/larksdroid-mesa-cpu-test
 ```
 
 The test checks CPU-list rejection, creator/worker affinity separation and

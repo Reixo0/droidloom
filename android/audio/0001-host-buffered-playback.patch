@@ -16,11 +16,11 @@ diff --git a/media/libaudioclient/AudioSystem.cpp b/media/libaudioclient/AudioSy
 +    static const bool hostBuffered = [] {
 +        char hardware[PROPERTY_VALUE_MAX] = {};
 +        property_get("ro.hardware", hardware, "");
-+        return strcmp(hardware, "droidloom") == 0;
++        return strcmp(hardware, "larksdroid") == 0;
 +    }();
      // Ensure that buffer depth covers at least audio hardware latency
 -    uint32_t minBufCount = afLatencyMs / ((1000 * afFrameCount) / afSampleRate);
-+    // Droidloom's PipeWire graph already buffers the physical device. Cover
++    // LarksDroid's PipeWire graph already buffers the physical device. Cover
 +    // mixer scheduling with two periods, without duplicating Bluetooth/device
 +    // latency in each app queue. Actual output latency and presentation
 +    // timestamps remain unchanged; explicitly requested larger queues survive.
@@ -38,7 +38,7 @@ diff --git a/media/libaudioclient/Android.bp b/media/libaudioclient/Android.bp
      name: "libaudiobase",
  
 +    // This library replaces the CFI-instrumented platform prebuilt. Keep its
-+    // cross-DSO checks when the focused Droidloom product omits cfi-common.mk.
++    // cross-DSO checks when the focused LarksDroid product omits cfi-common.mk.
 +    sanitize: {
 +        cfi: true,
 +    },

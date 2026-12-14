@@ -8,13 +8,13 @@ integrations below remain proposed work, not preview guarantees. Existing releas
 
 ## Implementation status
 
-The first slice substitutes `DroidloomWindowManagerPolicy` at the existing
-SystemServer injection point when `ro.vendor.droidloom.surfaceflinger_tasks`
+The first slice substitutes `LarksDroidWindowManagerPolicy` at the existing
+SystemServer injection point when `ro.vendor.larksdroid.surfaceflinger_tasks`
 is enabled. It implements Android's `WindowManagerPolicy` directly and never
 constructs or delegates to PhoneWindowManager on that path.
 
 The decision engine is Rust in
-[`droidloom-android-policy`](../android/framework/droidloom-window-policy/src/lib.rs).
+[`larksdroid-android-policy`](../android/framework/larksdroid-window-policy/src/lib.rs).
 It owns screen readiness and callback generations, application/system-key
 routing, and overlay authorization decisions. A Java adapter supplies framework
 objects and permission facts, calls Android's keyguard, and executes the Rust
@@ -22,7 +22,7 @@ engine's effects. The policy JNI carries primitive arguments inside `system_serv
 it adds no service process or socket proxy. Rust links into the existing
 `libinputflinger.so`, paired with the rebuilt `services.jar`. InputFlinger already
 loads inside system_server and owns the native input callbacks into this policy;
-this uses its existing Droidloom build and file override. The runtime
+this uses its existing LarksDroid build and file override. The runtime
 overrides both existing partition files, and bundle verification rejects a
 missing or incompatible native policy. Other Android products retain their
 PhoneWindowManager selection.
@@ -142,7 +142,7 @@ applications. Measure that through complete user workflows and latency, rather
 than the number of components removed.
 
 The existing builder already rebuilds `services`, `libinputflinger` and
-`surfaceflinger`, and Droidloom already replaces SystemUI. Direct framework
+`surfaceflinger`, and LarksDroid already replaces SystemUI. Direct framework
 integration fits the current modified-component build model. It will expand
 the maintained Android changes and their compatibility tests.
 
@@ -171,7 +171,7 @@ same operation.
 
 | Component | Proposed substitute | Scope and outcome |
 | --- | --- | --- |
-| `PhoneWindowManager` | `DroidloomWindowManagerPolicy` implementing `WindowManagerPolicy` | A complete policy implementation inside `system_server`, coordinating Android system-key, display, power and keyguard behavior with host policy. |
+| `PhoneWindowManager` | `LarksDroidWindowManagerPolicy` implementing `WindowManagerPolicy` | A complete policy implementation inside `system_server`, coordinating Android system-key, display, power and keyguard behavior with host policy. |
 | SurfaceFlinger's presentation backend, or eventually the complete `SurfaceFlinger` service | An embedded Wayland backend, or a compatible service using Wayland | Own Android layer transactions and host presentation in one service; can absorb the custom Composer and presenter graphics roles after their contracts are covered. |
 | InputFlinger's host-input source | Native host receiver wired into InputManager/InputDispatcher | Retire Composer input forwarding and the standalone Java input-conversion path while preserving Android dispatch, gestures, cancellation and input channels. |
 | `AudioFlinger` | Compatible Android audio service backed by PipeWire | A full service rewrite can expose individual tracks to Linux and delegate supported graph processing to PipeWire. Adapt AudioPolicyService/AudioPolicyManager for routes and devices; retain coordination with Java AudioService's focus policy. |
@@ -203,7 +203,7 @@ working Android graphics primitives where useful. Keeping Android's public API
 names without their transactional and lifetime semantics would break apps.
 See [AOSP's SurfaceFlinger and WindowManager description](https://source.android.com/docs/core/graphics/surfaceflinger-windowmanager).
 
-Replacing Composer alone changes the HWC backend, which Droidloom already
+Replacing Composer alone changes the HWC backend, which LarksDroid already
 customizes; it leaves SurfaceFlinger and the current host boundary above it.
 An embedded SurfaceFlinger backend is a smaller route toward the same host
 presentation ownership than a complete service rewrite. The presenter's
@@ -225,7 +225,7 @@ necessary alongside it; replacing only the HAL cannot provide that result.
 ClipboardService and NotificationManagerService are good places for direct host
 backends, but rewriting each entire policy engine is optional and has a much
 larger compatibility cost than replacing its host-facing portion. SystemUI is
-already replaced in Droidloom. ART, Zygote and the entire ActivityManager or
+already replaced in LarksDroid. ART, Zygote and the entire ActivityManager or
 PackageManager are not prerequisite rewrite targets for this proposal.
 
 For ordinary desktop behavior, prioritize the policy replacement plus WMS/ATMS
@@ -260,7 +260,7 @@ Direct-layer presentation also skips attachment, damage and commit requests for
 children whose effective geometry and buffer/read-ticket or solid color are
 unchanged. Parent commits still apply the scene atomically. New read tickets,
 geometry/color changes and returning from composed fallback remain observable.
-Partial-damage transport is deferred for the current Denial target; changed
+Partial-damage transport is deferred for the current Larks target; changed
 layers still receive full damage. The demonstrated saving is protocol work,
 with frame-time gains unmeasured. Clipboard changes below remain a lower priority.
 
@@ -277,11 +277,11 @@ See [render/input fast-path work](architecture.md#renderinput-fast-path-work).
 The target for further runtime work is ordinary ARM64 Android phones running
 Linux, preserving Android multitasking and background services. Memory-pressure
 policy is deferred; reducing cached-app retention is not a performance target.
-Partial-damage work remains deferred for Denial. The following runtime targets
+Partial-damage work remains deferred for Larks. The following runtime targets
 preserve that policy; items 1, 2 and 4 are implemented:
 
 1. **Skip unchanged tasks before SurfaceFlinger prepares them — implemented.**
-   The [task work gate](../android/surfaceflinger/0014-droidloom-task-work-gate.patch)
+   The [task work gate](../android/surfaceflinger/0014-larksdroid-task-work-gate.patch)
    checks ordered layer/buffer/frame identities and Android change flags before
    copying snapshots, preparing output or submitting composed fallback. Host
    configuration and asynchronous recovery increment a work revision; acceptance
@@ -292,8 +292,8 @@ preserve that policy; items 1, 2 and 4 are implemented:
    expose actual skipped preparations; phone CPU/frame-time gains remain to be
    measured with a static app beside an animating app, plus resize/dialog tests.
 2. **Batch direct-layer scene transport — implemented.** The
-   [sender](../android/surfaceflinger/0015-droidloom-scene-batches.patch) and
-   [presenter](../graphics/droidloom-wayland/src/layers.rs) negotiate `SCENE_BATCH`.
+   [sender](../android/surfaceflinger/0015-larksdroid-scene-batches.patch) and
+   [presenter](../graphics/larksdroid-wayland/src/layers.rs) negotiate `SCENE_BATCH`.
    A chunk holds up to sixteen layers and four indexed producer fences. The last
    chunk includes the commit, reducing small scenes to one packet; reusable
    sender storage avoids rebuilding chunk allocations. The complete scene still
@@ -304,11 +304,11 @@ preserve that policy; items 1, 2 and 4 are implemented:
    descriptor identity, malformed indices and scene overflow. Measure CPU and
    latency on the target; protocol counts alone do not establish a speedup.
 3. **Remove synchronous audio buffer-control exchanges.** The
-   [Android audio client](../android/audio/droidloom-audio-client/src/lib.rs)
+   [Android audio client](../android/audio/larksdroid-audio-client/src/lib.rs)
    performs request/reply exchanges for acquire, submit and position. The
    [HAL adapter](../android/aosp-patches/0002-audio-default-only-service.patch)
    also requests position inside transfer and when refining position. PCM already
-   uses four shared buffers and the [PipeWire bridge](../runtime/droidloom-audio/src/pipewire.c)
+   uses four shared buffers and the [PipeWire bridge](../runtime/larksdroid-audio/src/pipewire.c)
    performs no PCM copy. Target the control path: generation-scoped shared slot
    credits, readiness notification and coherent timing snapshots, leaving the
    socket for setup/lifecycle/errors. Avoid filling all credits just because they
@@ -319,7 +319,7 @@ preserve that policy; items 1, 2 and 4 are implemented:
    explains buffer ownership and callback timing; moving queue work needs actual
    graph-latency measurements.
 4. **Remove the lifecycle daemon's idle health timer — implemented.** The
-   [management loop](../runtime/droidloom-supervisor/src/control.rs) waits on its
+   [management loop](../runtime/larksdroid-supervisor/src/control.rs) waits on its
    listener, an exact-child pidfd and a sticky shutdown eventfd. It has no idle
    timeout; explicit startup/readiness operations retain their deadlines. Tests
    cover shutdown requested before waiting, child exit and replacement. The
@@ -357,29 +357,29 @@ Retirement is conditional on the replacement covering the existing contracts
 and passing acceptance. Components with several responsibilities may remain
 until their other roles have moved.
 
-| Replacement work | Existing Droidloom path it can supersede |
+| Replacement work | Existing LarksDroid path it can supersede |
 | --- | --- |
 | PhoneWindowManager policy replacement plus direct WindowManager/ActivityTaskManager integration | The standalone task launcher, external TaskObserver and input-bridge focus/bounds/close handling are retired. Host launch/setup/density use the existing system_server through authenticated native RPC. |
-| Native input acquisition inside InputFlinger | The [`presenter`](../graphics/droidloom-wayland/src/input.rs) writes directly to InputFlinger. Java event conversion, per-event bounds queries, Composer event forwarding and the standalone support process are retired. Rust owns the listener; framework hooks handle power and authenticated descriptor delegation. |
-| SurfaceFlinger with direct Wayland presentation | The graphics roles of the custom [`Composer service`](../graphics/droidloom-composer-service/src/main.rs), [`host presenter`](../graphics/droidloom-wayland/src/main.rs) and current SurfaceFlinger-to-host presentation transport. Non-graphics presenter duties require separate replacements. |
-| AudioFlinger with PipeWire streams and corresponding audio-policy integration | The HAL-level PCM transport for supported streams. Retiring the [`host audio broker`](../runtime/droidloom-audio/src/main.rs) additionally requires an equally constrained replacement for host access policy and resource delegation. |
+| Native input acquisition inside InputFlinger | The [`presenter`](../graphics/larksdroid-wayland/src/input.rs) writes directly to InputFlinger. Java event conversion, per-event bounds queries, Composer event forwarding and the standalone support process are retired. Rust owns the listener; framework hooks handle power and authenticated descriptor delegation. |
+| SurfaceFlinger with direct Wayland presentation | The graphics roles of the custom [`Composer service`](../graphics/larksdroid-composer-service/src/main.rs), [`host presenter`](../graphics/larksdroid-wayland/src/main.rs) and current SurfaceFlinger-to-host presentation transport. Non-graphics presenter duties require separate replacements. |
+| AudioFlinger with PipeWire streams and corresponding audio-policy integration | The HAL-level PCM transport for supported streams. Retiring the [`host audio broker`](../runtime/larksdroid-audio/src/main.rs) additionally requires an equally constrained replacement for host access policy and resource delegation. |
 | Direct ClipboardService/NotificationManagerService backends | Their SystemUI export adapters, while retaining Android policy and scoped content access. The root relay is already removed through direct descriptor delegation. |
 
 Current paths illustrating the opportunity:
 
-- The [framework task backend](../android/framework/droidloom-window-policy/java/com/android/server/wm/DroidloomTaskBackend.java)
+- The [framework task backend](../android/framework/larksdroid-window-policy/java/com/android/server/wm/LarksDroidTaskBackend.java)
   now selects and publishes tasks inside ActivityTaskManager, with the
-  [Rust registry and transport](../android/framework/droidloom-window-policy/src/tasks.rs).
-- The [native input receiver](../android/framework/droidloom-window-policy/src/input_ffi.rs)
+  [Rust registry and transport](../android/framework/larksdroid-window-policy/src/tasks.rs).
+- The [native input receiver](../android/framework/larksdroid-window-policy/src/input_ffi.rs)
   receives the presenter's records directly inside InputFlinger. The private
   graphics protocol only carries socket handoff and route publication, negotiated
   through DIRECT_INPUT capability in protocol 1.6.
-- The [framework channel hook](../android/framework/droidloom-window-policy/java/com/android/server/policy/DroidloomHostChannels.java)
+- The [framework channel hook](../android/framework/larksdroid-window-policy/java/com/android/server/policy/LarksDroidHostChannels.java)
   authenticates the installed IME/SystemUI UIDs and delegates connected descriptors.
   It performs no payload copying and runs inside the existing system_server.
 
 The pinned AOSP ClipboardService already selects an `ArcClipboardMonitor` backend
-for ARC. A Droidloom backend could use a similar insertion point while retaining
+for ARC. A LarksDroid backend could use a similar insertion point while retaining
 the existing access checks. This is an implementation precedent, not an API
 compatibility guarantee for other services. See the
 [upstream ClipboardService](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/services/core/java/com/android/server/clipboard/ClipboardService.java).
@@ -465,12 +465,12 @@ restarting. Use that identity consistently for launcher filenames, Wayland
 `app_id`, icons, notification desktop-entry hints, media players and permission
 records. Establish a canonical package entry and explicit aliases for additional
 launcher activities. Include Android user/cell identity to avoid collisions and
-reserve a Droidloom namespace so packages cannot claim unrelated host apps.
+reserve a LarksDroid namespace so packages cannot claim unrelated host apps.
 
 There is a concrete mismatch in the current source: the
-[catalog](../runtime/droidloom-applications/src/lib.rs) generates
-`droidloom-<id>.desktop` filenames, while the
-[presenter](../graphics/droidloom-wayland/src/main.rs) sets Wayland `app_id` to the
+[catalog](../runtime/larksdroid-applications/src/lib.rs) generates
+`larksdroid-<id>.desktop` filenames, while the
+[presenter](../graphics/larksdroid-wayland/src/main.rs) sets Wayland `app_id` to the
 package name. `StartupWMClass` also uses the package name. Establishing one mapping
 would give desktops a consistent basis for grouping, pinning and icon lookup.
 Validate this on each supported desktop; do not assume every shell uses the same

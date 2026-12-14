@@ -1,5 +1,5 @@
 cc_library_shared {
-    name: "libdroidloom_selinux_compat",
+    name: "liblarksdroid_selinux_compat",
     vendor: true,
     srcs: ["selinux_compat.c"],
     include_dirs: ["external/selinux/libselinux/include"],

@@ -24,39 +24,39 @@ esac
 }
 
 for required in \
-    "$payload/usr/bin/droidloomd" \
-    "$payload/usr/bin/droidloomctl" \
-    "$payload/usr/bin/droidloom-applications" \
-    "$payload/usr/bin/droidloom-audio" \
-    "$payload/usr/bin/droidloom-location" \
-    "$payload/usr/bin/droidloom-sensors" \
-    "$payload/usr/bin/droidloom-gpu-server" \
-    "$payload/usr/bin/droidloom-devices" \
-    "$payload/usr/bin/droidloom-supervisor" \
-    "$payload/usr/bin/droidloom-wayland" \
-    "$payload/usr/lib/systemd/user/droidloom-applications.service" \
-    "$payload/usr/lib/systemd/user/droidloom-recovery.service" \
-    "$payload/usr/lib/systemd/user/droidloom-audio.service" \
-    "$payload/usr/lib/systemd/user/droidloom-audio.socket" \
-    "$payload/usr/lib/systemd/user/droidloom-location.service" \
-    "$payload/usr/lib/systemd/user/droidloom-location.socket" \
-    "$payload/usr/lib/systemd/user/droidloom-sensors.service" \
-    "$payload/usr/lib/systemd/user/droidloom-sensors.socket" \
-    "$payload/usr/lib/systemd/user/droidloom-gpu.service" \
-    "$payload/usr/lib/systemd/user/droidloom-gpu.socket" \
-    "$payload/usr/lib/systemd/user/droidloom-devices.service" \
-    "$payload/usr/lib/systemd/user/droidloom-devices.socket" \
-    "$payload/usr/lib/systemd/user/droidloom.service" \
-    "$payload/usr/lib/systemd/system/droidloomd.service" \
-    "$payload/usr/lib/environment.d/60-droidloom.conf" \
-    "$payload/usr/lib/droidloom/runtime/bin/droidloom-android-init" \
-    "$payload/var/lib/droidloom/images/images/system.img" \
-    "$payload/var/lib/droidloom/images/images/system_ext.img" \
-    "$payload/var/lib/droidloom/images/images/product.img" \
-    "$payload/var/lib/droidloom/images/images/vendor.raw.img" \
-    "$payload/etc/droidloom/cell.json"; do
+    "$payload/usr/bin/larksdroidd" \
+    "$payload/usr/bin/larksdroidctl" \
+    "$payload/usr/bin/larksdroid-applications" \
+    "$payload/usr/bin/larksdroid-audio" \
+    "$payload/usr/bin/larksdroid-location" \
+    "$payload/usr/bin/larksdroid-sensors" \
+    "$payload/usr/bin/larksdroid-gpu-server" \
+    "$payload/usr/bin/larksdroid-devices" \
+    "$payload/usr/bin/larksdroid-supervisor" \
+    "$payload/usr/bin/larksdroid-wayland" \
+    "$payload/usr/lib/systemd/user/larksdroid-applications.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-recovery.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-audio.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-audio.socket" \
+    "$payload/usr/lib/systemd/user/larksdroid-location.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-location.socket" \
+    "$payload/usr/lib/systemd/user/larksdroid-sensors.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-sensors.socket" \
+    "$payload/usr/lib/systemd/user/larksdroid-gpu.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-gpu.socket" \
+    "$payload/usr/lib/systemd/user/larksdroid-devices.service" \
+    "$payload/usr/lib/systemd/user/larksdroid-devices.socket" \
+    "$payload/usr/lib/systemd/user/larksdroid.service" \
+    "$payload/usr/lib/systemd/system/larksdroidd.service" \
+    "$payload/usr/lib/environment.d/60-larksdroid.conf" \
+    "$payload/usr/lib/larksdroid/runtime/bin/larksdroid-android-init" \
+    "$payload/var/lib/larksdroid/images/images/system.img" \
+    "$payload/var/lib/larksdroid/images/images/system_ext.img" \
+    "$payload/var/lib/larksdroid/images/images/product.img" \
+    "$payload/var/lib/larksdroid/images/images/vendor.raw.img" \
+    "$payload/etc/larksdroid/cell.json"; do
     [[ -f "$required" ]] || {
-        echo "incomplete Droidloom payload: $required" >&2
+        echo "incomplete LarksDroid payload: $required" >&2
         exit 2
     }
 done
@@ -65,11 +65,11 @@ done
 python3 - "$payload" "$host_uid" <<'PYCODE'
 import json, pathlib, sys, zipfile
 root = pathlib.Path(sys.argv[1])
-spec = json.loads((root / 'etc/droidloom/cell.json').read_text())
-catalog = root / 'usr/lib/droidloom/runtime/framework/services.jar'
+spec = json.loads((root / 'etc/larksdroid/cell.json').read_text())
+catalog = root / 'usr/lib/larksdroid/runtime/framework/services.jar'
 with zipfile.ZipFile(catalog) as jar:
     dex = b''.join(jar.read(name) for name in jar.namelist() if name.endswith('.dex'))
-if b'Lcom/android/server/wm/DroidloomApplicationCatalog;' not in dex:
+if b'Lcom/android/server/wm/LarksDroidApplicationCatalog;' not in dex:
     raise SystemExit('payload is missing the Android application catalog class')
 if spec['host_uid'] != int(sys.argv[2]):
     raise SystemExit('payload cell owner does not match installation user')
@@ -78,14 +78,14 @@ paths += [entry['source'] for entry in spec.get('android_runtime_directories', [
 if spec.get('android_init'):
     paths.append(spec['android_init'])
 for source in paths:
-    source = source.replace('/usr/lib/droidloom/current/', '/usr/lib/droidloom/runtime/')
+    source = source.replace('/usr/lib/larksdroid/current/', '/usr/lib/larksdroid/runtime/')
     path = root / source.lstrip('/')
     if not path.exists():
         raise SystemExit(f'incomplete runtime input: {path}')
 PYCODE
 
-if [[ -e "/var/lib/droidloom/users/$host_uid/data/data.img" ||
-      -e "/var/lib/droidloom/users/$host_uid/data/metadata.img" ]]; then
+if [[ -e "/var/lib/larksdroid/users/$host_uid/data/data.img" ||
+      -e "/var/lib/larksdroid/users/$host_uid/data/metadata.img" ]]; then
     echo "Legacy Android images require offline migrate-storage before this installer" >&2
     exit 2
 fi
@@ -96,49 +96,49 @@ python3 "$(dirname -- "$0")/verify-bundle" verify "$payload"
 if [[ -S "/run/user/$host_uid/bus" ]]; then
     runuser -u "$host_user" -- env XDG_RUNTIME_DIR="/run/user/$host_uid" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$host_uid/bus" \
-        systemctl --user stop droidloom.service || true
+        systemctl --user stop larksdroid.service || true
 fi
-if systemctl is-active --quiet droidloomd.service; then
-    systemctl stop droidloomd.service
+if systemctl is-active --quiet larksdroidd.service; then
+    systemctl stop larksdroidd.service
 fi
 
-runtime_final="/usr/lib/droidloom/artifacts/$artifact_id"
-runtime_incoming="/usr/lib/droidloom/artifacts/.incoming-$artifact_id"
-images_final="/var/lib/droidloom/images/$artifact_id"
-images_incoming="/var/lib/droidloom/images/.incoming-$artifact_id"
+runtime_final="/usr/lib/larksdroid/artifacts/$artifact_id"
+runtime_incoming="/usr/lib/larksdroid/artifacts/.incoming-$artifact_id"
+images_final="/var/lib/larksdroid/images/$artifact_id"
+images_incoming="/var/lib/larksdroid/images/.incoming-$artifact_id"
 # Host-only upgrades reuse the byte-identical immutable Android image set.
 image_link="$artifact_id"
-if [[ -d /var/lib/droidloom/images/current ]] && \
-    diff -qr "$payload/var/lib/droidloom/images" /var/lib/droidloom/images/current >/dev/null; then
-    images_final="$(readlink -f /var/lib/droidloom/images/current)"
+if [[ -d /var/lib/larksdroid/images/current ]] && \
+    diff -qr "$payload/var/lib/larksdroid/images" /var/lib/larksdroid/images/current >/dev/null; then
+    images_final="$(readlink -f /var/lib/larksdroid/images/current)"
     image_link="$(basename "$images_final")"
 fi
 
-install -d -m 0755 /usr/lib/droidloom/artifacts /usr/lib/droidloom/lib
-if [[ -f "$payload/usr/lib/droidloom/storage/vold" ]]; then
-    install -D -m 0755 "$payload/usr/lib/droidloom/storage/vold" /usr/lib/droidloom/storage/vold
+install -d -m 0755 /usr/lib/larksdroid/artifacts /usr/lib/larksdroid/lib
+if [[ -f "$payload/usr/lib/larksdroid/storage/vold" ]]; then
+    install -D -m 0755 "$payload/usr/lib/larksdroid/storage/vold" /usr/lib/larksdroid/storage/vold
 fi
-install -d -m 0755 /var/lib/droidloom/images "/var/lib/droidloom/users/$host_uid"
-install -d -m 0700 "/var/lib/droidloom/users/$host_uid/data"
+install -d -m 0755 /var/lib/larksdroid/images "/var/lib/larksdroid/users/$host_uid"
+install -d -m 0700 "/var/lib/larksdroid/users/$host_uid/data"
 host_gid="$(id -g "$host_user")"
 install -d -m 2770 -o "$host_uid" -g "$host_gid" \
-    "/var/lib/droidloom/users/$host_uid/shared-probe"
+    "/var/lib/larksdroid/users/$host_uid/shared-probe"
 
 if [[ ! -d "$runtime_final" ]]; then
     rm -rf -- "$runtime_incoming"
-    cp -a -- "$payload/usr/lib/droidloom/runtime" "$runtime_incoming"
+    cp -a -- "$payload/usr/lib/larksdroid/runtime" "$runtime_incoming"
     chown -R root:root "$runtime_incoming"
     mv -T -- "$runtime_incoming" "$runtime_final"
 fi
 if [[ ! -d "$images_final" ]]; then
     rm -rf -- "$images_incoming"
-    cp -a -- "$payload/var/lib/droidloom/images" "$images_incoming"
+    cp -a -- "$payload/var/lib/larksdroid/images" "$images_incoming"
     chown -R root:root "$images_incoming"
     mv -T -- "$images_incoming" "$images_final"
 fi
 
 for storage_name in data metadata; do
-    storage_path="/var/lib/droidloom/users/$host_uid/data/$storage_name"
+    storage_path="/var/lib/larksdroid/users/$host_uid/data/$storage_name"
     if [[ -L "$storage_path" || ( -e "$storage_path" && ! -d "$storage_path" ) ]]; then
         echo "Unsafe Android storage directory: $storage_path" >&2
         exit 2
@@ -149,79 +149,79 @@ for storage_name in data metadata; do
 done
 
 for pending_link in \
-    /usr/lib/droidloom/.current-new \
-    /var/lib/droidloom/images/.current-new; do
+    /usr/lib/larksdroid/.current-new \
+    /var/lib/larksdroid/images/.current-new; do
     if [[ -e "$pending_link" && ! -L "$pending_link" ]]; then
         echo "refusing non-symlink activation path: $pending_link" >&2
         exit 2
     fi
     rm -f -- "$pending_link"
 done
-ln -s -- "artifacts/$artifact_id" /usr/lib/droidloom/.current-new
-mv -Tf -- /usr/lib/droidloom/.current-new /usr/lib/droidloom/current
-ln -s -- "$image_link" /var/lib/droidloom/images/.current-new
-mv -Tf -- /var/lib/droidloom/images/.current-new /var/lib/droidloom/images/current
+ln -s -- "artifacts/$artifact_id" /usr/lib/larksdroid/.current-new
+mv -Tf -- /usr/lib/larksdroid/.current-new /usr/lib/larksdroid/current
+ln -s -- "$image_link" /var/lib/larksdroid/images/.current-new
+mv -Tf -- /var/lib/larksdroid/images/.current-new /var/lib/larksdroid/images/current
 
-for binary in droidloomd droidloomctl droidloom-applications droidloom-audio droidloom-location droidloom-sensors droidloom-gpu-server droidloom-devices droidloom-supervisor droidloom-wayland; do
+for binary in larksdroidd larksdroidctl larksdroid-applications larksdroid-audio larksdroid-location larksdroid-sensors larksdroid-gpu-server larksdroid-devices larksdroid-supervisor larksdroid-wayland; do
     install -m 0755 "$payload/usr/bin/$binary" "/usr/bin/$binary"
 done
-install -D -m 0644 "$payload/etc/droidloom/cell.json" /etc/droidloom/cell.json
-install -D -m 0644 "$payload/usr/lib/systemd/system/droidloomd.service" \
-    /usr/lib/systemd/system/droidloomd.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom.service" \
-    /usr/lib/systemd/user/droidloom.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-applications.service" \
-    /usr/lib/systemd/user/droidloom-applications.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-recovery.service" \
-    /usr/lib/systemd/user/droidloom-recovery.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-audio.service" \
-    /usr/lib/systemd/user/droidloom-audio.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-audio.socket" \
-    /usr/lib/systemd/user/droidloom-audio.socket
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-location.service" \
-    /usr/lib/systemd/user/droidloom-location.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-location.socket" \
-    /usr/lib/systemd/user/droidloom-location.socket
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-sensors.service" \
-    /usr/lib/systemd/user/droidloom-sensors.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-sensors.socket" \
-    /usr/lib/systemd/user/droidloom-sensors.socket
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-gpu.service" \
-    /usr/lib/systemd/user/droidloom-gpu.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-gpu.socket" \
-    /usr/lib/systemd/user/droidloom-gpu.socket
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-devices.service" \
-    /usr/lib/systemd/user/droidloom-devices.service
-install -D -m 0644 "$payload/usr/lib/systemd/user/droidloom-devices.socket" \
-    /usr/lib/systemd/user/droidloom-devices.socket
-install -D -m 0644 "$payload/usr/lib/environment.d/60-droidloom.conf" \
-    /usr/lib/environment.d/60-droidloom.conf
+install -D -m 0644 "$payload/etc/larksdroid/cell.json" /etc/larksdroid/cell.json
+install -D -m 0644 "$payload/usr/lib/systemd/system/larksdroidd.service" \
+    /usr/lib/systemd/system/larksdroidd.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid.service" \
+    /usr/lib/systemd/user/larksdroid.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-applications.service" \
+    /usr/lib/systemd/user/larksdroid-applications.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-recovery.service" \
+    /usr/lib/systemd/user/larksdroid-recovery.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-audio.service" \
+    /usr/lib/systemd/user/larksdroid-audio.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-audio.socket" \
+    /usr/lib/systemd/user/larksdroid-audio.socket
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-location.service" \
+    /usr/lib/systemd/user/larksdroid-location.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-location.socket" \
+    /usr/lib/systemd/user/larksdroid-location.socket
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-sensors.service" \
+    /usr/lib/systemd/user/larksdroid-sensors.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-sensors.socket" \
+    /usr/lib/systemd/user/larksdroid-sensors.socket
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-gpu.service" \
+    /usr/lib/systemd/user/larksdroid-gpu.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-gpu.socket" \
+    /usr/lib/systemd/user/larksdroid-gpu.socket
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-devices.service" \
+    /usr/lib/systemd/user/larksdroid-devices.service
+install -D -m 0644 "$payload/usr/lib/systemd/user/larksdroid-devices.socket" \
+    /usr/lib/systemd/user/larksdroid-devices.socket
+install -D -m 0644 "$payload/usr/lib/environment.d/60-larksdroid.conf" \
+    /usr/lib/environment.d/60-larksdroid.conf
 
-# Remove Droidloom's obsolete compositor-plugin integration. A running
+# Remove LarksDroid's obsolete compositor-plugin integration. A running
 # compositor is deliberately left alone; this takes effect at its next normal
 # session start while the new presenter can connect as an ordinary client now.
 rm -f -- \
-    /usr/lib/droidloom/lib/libdroidloom_denial_plugin.so \
-    /usr/lib/droidloom/libdroidloom_denial_plugin.so \
-    /usr/lib/systemd/user/droidloom-wayland.service \
-    /etc/systemd/system/denial.service.d/50-droidloom-native-app-plugin.conf
+    /usr/lib/larksdroid/lib/liblarksdroid_larks_plugin.so \
+    /usr/lib/larksdroid/liblarksdroid_larks_plugin.so \
+    /usr/lib/systemd/user/larksdroid-wayland.service \
+    /etc/systemd/system/larks.service.d/50-larksdroid-native-app-plugin.conf
 
 systemctl daemon-reload
 # Authorize only the configured local user and this exact lifecycle unit.
 install -d -m 0755 /etc/polkit-1/rules.d
-cat > /etc/polkit-1/rules.d/49-droidloom.rules <<EOF
+cat > /etc/polkit-1/rules.d/49-larksdroid.rules <<EOF
 polkit.addRule(function(action, subject) {
     if (action.id === "org.freedesktop.systemd1.manage-units" &&
         subject.user === "$host_user" &&
-        action.lookup("unit") === "droidloomd.service" &&
+        action.lookup("unit") === "larksdroidd.service" &&
         ["start", "stop"].indexOf(action.lookup("verb")) !== -1) {
         return polkit.Result.YES;
     }
 });
 EOF
-chmod 0644 /etc/polkit-1/rules.d/49-droidloom.rules
-systemctl disable --now droidloomd.service
-systemctl --global disable droidloom.service
+chmod 0644 /etc/polkit-1/rules.d/49-larksdroid.rules
+systemctl disable --now larksdroidd.service
+systemctl --global disable larksdroid.service
 
 if [[ -S "/run/user/$host_uid/bus" ]]; then
     runuser -u "$host_user" -- env \
@@ -231,14 +231,14 @@ if [[ -S "/run/user/$host_uid/bus" ]]; then
     runuser -u "$host_user" -- env \
         XDG_RUNTIME_DIR="/run/user/$host_uid" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$host_uid/bus" \
-        systemctl --user disable --now droidloom.service
+        systemctl --user disable --now larksdroid.service
     if [[ "$startup" == auto ]]; then
         runuser -u "$host_user" -- env \
             XDG_RUNTIME_DIR="/run/user/$host_uid" \
             DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$host_uid/bus" \
-            systemctl --user enable --now droidloom.service
+            systemctl --user enable --now larksdroid.service
     fi
 fi
 
-printf 'installed Droidloom artifact %s for %s (%s)\n' \
+printf 'installed LarksDroid artifact %s for %s (%s)\n' \
     "$artifact_id" "$host_user" "$host_uid"

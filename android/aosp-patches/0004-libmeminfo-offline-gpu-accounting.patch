@@ -6,8 +6,8 @@ index c014987..26f9bcd 100644
      return true;
  }
  
-+[[maybe_unused]] static bool isDroidloomCellWithoutGpuAccounting(const char* map_path) {
-+    if (getenv("DROIDLOOM_CELL") == nullptr) return false;
++[[maybe_unused]] static bool isLarksDroidCellWithoutGpuAccounting(const char* map_path) {
++    if (getenv("LARKSDROID_CELL") == nullptr) return false;
 +    if (access(map_path, F_OK) == 0) return false;
 +    return errno == ENOENT;
 +}
@@ -22,10 +22,10 @@ index c014987..26f9bcd 100644
 +    }
 +    out->clear();
 +
-+    // Droidloom's current cell exposes no kernel GPU accounting tracepoint.
++    // LarksDroid's current cell exposes no kernel GPU accounting tracepoint.
 +    // An absent map therefore represents a real zero-sized accounting set,
 +    // not a malformed BPF object. Never relax map validation when it exists.
-+    if (isDroidloomCellWithoutGpuAccounting(kBpfGpuMemTotalMap)) return true;
++    if (isLarksDroidCellWithoutGpuAccounting(kBpfGpuMemTotalMap)) return true;
 +
      // Use the read-only wrapper BpfMapRO to properly retrieve the read-only map.
      auto map = bpf::BpfMapRO<uint64_t, uint64_t>(kBpfGpuMemTotalMap);
@@ -50,7 +50,7 @@ index c014987..26f9bcd 100644
 +    // The compositor owns the real GPU buffers outside this Android cell, and
 +    // no per-process GPU accounting map is installed here yet. Report the
 +    // unavailable metric as zero instead of constructing an aborting BpfMapRO.
-+    if (isDroidloomCellWithoutGpuAccounting(kBpfGpuMemTotalMap)) {
++    if (isLarksDroidCellWithoutGpuAccounting(kBpfGpuMemTotalMap)) {
 +        if (size) *size = 0;
 +        return true;
 +    }

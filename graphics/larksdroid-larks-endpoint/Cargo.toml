@@ -1,0 +1,21 @@
+[package]
+name = "larksdroid-larks-endpoint"
+description = "Larks-side task and presentation endpoint for LarksDroid"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+larksdroid-larks-ipc = { path = "../larksdroid-larks-ipc" }
+larksdroid-larks-protocol = { path = "../larksdroid-larks-protocol" }
+larksdroid-syncobj = { path = "../larksdroid-syncobj" }
+larksdroid-transport = { path = "../larksdroid-transport" }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

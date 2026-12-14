@@ -9,16 +9,16 @@ instead of consulting Android's global focused task. Targeted streams exclude
 spies, outside-touch listeners, and wallpaper duplication so input cannot leak
 to a different Android task.
 
-This is downstream of Denial's ordinary window hit testing. The patch contains
-no Denial policy and never changes Android task focus or stacking.
+This is downstream of Larks's ordinary window hit testing. The patch contains
+no Larks policy and never changes Android task focus or stacking.
 
-`0002-droidloom-targeted-injection-binder.patch` supplies the original root/system-only
+`0002-larksdroid-targeted-injection-binder.patch` supplies the original root/system-only
 native injection endpoint. It preserves the existing
 `InputDispatcherInterface` ABI, parses the standard Android event parcel, and
 passes the resolved application token into the concrete dispatcher path.
 
-`0003-droidloom-window-policy.patch` links the Rust policy/task backend into
-`libinputflinger`. `0004-droidloom-native-input.patch` adds an in-process Rust
+`0003-larksdroid-window-policy.patch` links the Rust policy/task backend into
+`libinputflinger`. `0004-larksdroid-native-input.patch` adds an in-process Rust
 input receiver and a small C++ event-construction adapter. The existing window
 policy starts InputManager's Rust-owned listener through private transaction
 `0x00444c03`, native input ABI 2. No init FD or support process is required. WMS

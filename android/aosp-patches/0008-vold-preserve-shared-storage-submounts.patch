@@ -7,7 +7,7 @@ index a55a57e..5fe6fd9 100644
      } else {
          LOG(INFO) << "Bind mounting " << absolute_lower_path << " to " << pass_through_path;
 -        return BindMount(absolute_lower_path, pass_through_path);
-+        // Droidloom collections are idmapped submounts. Preserve them in the
++        // LarksDroid collections are idmapped submounts. Preserve them in the
 +        // lower view used by MediaProvider; a plain bind hides the collections.
 +        auto status = UnmountTree(pass_through_path);
 +        if (status != OK) return status;

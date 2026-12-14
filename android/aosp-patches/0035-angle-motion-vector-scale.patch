@@ -12,7 +12,7 @@ index bbcc02d..f79030a 100644
          params.maskLevel = baseLevel(mask);
      }
  
-+    // Droidloom debugging: read at every call, so the vectors can be scaled, zeroed or reversed
++    // LarksDroid debugging: read at every call, so the vectors can be scaled, zeroed or reversed
 +    // while an app runs.
 +    const std::string scale = angle::GetEnvironmentVarOrAndroidProperty(
 +        "ANGLE_MOTION_VECTOR_SCALE", "debug.angle.motion_vector_scale");

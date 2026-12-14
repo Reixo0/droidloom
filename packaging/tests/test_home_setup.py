@@ -13,12 +13,12 @@ class HomeSetupTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = pathlib.Path(self.tmp.name)
-        self.apk = self.root / 'DroidloomHome.apk'
+        self.apk = self.root / 'LarksDroidHome.apk'
         self.apk.write_bytes(b'first signed apk')
         script = (ROOT / 'packaging/home/setup').read_text()
         script = script.replace('export PATH=/system/bin:/system/xbin', '')
-        script = script.replace('/droidloom/ime/DroidloomHome.apk', str(self.apk))
-        script = script.replace('/data/local/tmp/droidloom-home.sha256', str(self.root / 'digest'))
+        script = script.replace('/larksdroid/ime/LarksDroidHome.apk', str(self.apk))
+        script = script.replace('/data/local/tmp/larksdroid-home.sha256', str(self.root / 'digest'))
         (self.root / 'setup').write_text(script)
         command = self.root / 'cmd'
         command.write_text('''#!/bin/sh
@@ -35,7 +35,7 @@ disable-user) ;;
 set-home-activity) test "${FAIL_ROLE:-0}" != 1 ;;
 resolve-activity)
     if [ "${WRONG_HOME:-0}" = 1 ]; then echo com.android.settings/.FallbackHome
-    else echo com.android.droidloom.home/.HomeActivity; fi ;;
+    else echo com.android.larksdroid.home/.HomeActivity; fi ;;
 *) exit 2 ;;
 esac
 ''')

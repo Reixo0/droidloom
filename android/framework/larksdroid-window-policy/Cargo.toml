@@ -1,0 +1,24 @@
+[package]
+name = "larksdroid-android-policy"
+description = "In-process Rust WindowManager policy for the LarksDroid Android cell"
+version.workspace = true
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+larksdroid-larks-ipc = { path = "../../../graphics/larksdroid-larks-ipc" }
+larksdroid-task-control = { path = "../../../graphics/larksdroid-task-control" }
+larksdroid-input-protocol = { path = "../../../graphics/larksdroid-input-protocol" }
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"

@@ -1,9 +1,9 @@
 # Host text input
 
-Droidloom uses the compositor's ordinary `zwp_text_input_v3` interface on the
-same seat and surfaces as its Android task windows. Denial needs no changes.
+LarksDroid uses the compositor's ordinary `zwp_text_input_v3` interface on the
+same seat and surfaces as its Android task windows. Larks needs no changes.
 
-Android's headless `com.android.droidloom.ime/.HostInputMethod` observes
+Android's headless `com.android.larksdroid.ime/.HostInputMethod` observes
 `onStartInput`, `onFinishInput`, and explicit input-panel requests. It never
 draws an Android keyboard or requests fullscreen IME mode. Android init installs
 the packaged APK when its hash changes, enables/selects the method, and enables
@@ -64,14 +64,14 @@ and runtime acceptance.
 Presenter activation logs include `touch_age_ms`; IME logs distinguish
 start/restart, finish, and show callbacks without logging editor text.
 
-Denial uses focus-scoped touch authorization for keyboard activation and revokes
+Larks uses focus-scoped touch authorization for keyboard activation and revokes
 it on shell touches. Activation is counted when an editor consumes authorization,
 not on raw protocol-client touches.
 
 ## Host keyboard dismissal
 
-The optional `denial_text_input_panel_manager_v1` Wayland extension associates
-dismissal feedback with our ordinary text-input-v3 object. Denial sends only a
+The optional `larks_text_input_panel_manager_v1` Wayland extension associates
+dismissal feedback with our ordinary text-input-v3 object. Larks sends only a
 completed user dismissal, identified by the text input's commit serial. The
 presenter ignores stale and duplicate feedback and relays a bounded JSON record
 containing `dismiss: true`, `session`, and `show_request` to the headless IME.
@@ -81,8 +81,8 @@ faking Back/Done or forcing view focus loss. A later tap on the same focused
 editor can request the keyboard again; actual view-focus behavior belongs to
 the application.
 
-The protocol XML is vendored in `graphics/droidloom-wayland/protocol/` and must
-match Denial's copy in `compositor/protocol/`. No Denial checkout is needed to
+The protocol XML is vendored in `graphics/larksdroid-wayland/protocol/` and must
+match Larks's copy in `compositor/protocol/`. No Larks checkout is needed to
 build the presenter. Absence of the extension leaves ordinary text input usable
 but cannot report manual host dismissal to Android. The extension has no Android-specific wire semantics.
 

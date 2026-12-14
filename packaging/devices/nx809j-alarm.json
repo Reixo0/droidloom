@@ -1,6 +1,6 @@
 {
   "description": "RedMagic 11 Pro (nx809j): mainline Linux, Adreno 840 through msm DRM",
-  "product": "droidloom_arm64",
+  "product": "larksdroid_arm64",
   "user": "alarm",
   "cell": {
     "host_uid": 1000,
@@ -12,12 +12,12 @@
       "start": 300000,
       "count": 100000
     },
-    "data_dir": "/var/lib/droidloom/users/1000/host-storage-gapps",
-    "runtime_dir": "/run/droidloom/cells/u1000",
-    "denial_socket": "/run/user/1000/droidloom/native-bridge.sock",
+    "data_dir": "/var/lib/larksdroid/users/1000/host-storage-gapps",
+    "runtime_dir": "/run/larksdroid/cells/u1000",
+    "larks_socket": "/run/user/1000/larksdroid/native-bridge.sock",
     "render_node": "/dev/dri/renderD128",
     "graphics_backend": "drm",
     "shared_storage_directories": [],
-    "gapps_dir": "/usr/lib/droidloom/addons/gapps"
+    "gapps_dir": "/usr/lib/larksdroid/addons/gapps"
   }
 }

@@ -1,4 +1,4 @@
-From: Droidloom <droidloom@localhost>
+From: LarksDroid <larksdroid@localhost>
 Subject: [PATCH 2/2] freedreno: include type_traits directly
 
 Android's libc++ does not expose std::underlying_type_t transitively through

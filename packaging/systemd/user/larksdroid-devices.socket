@@ -1,0 +1,12 @@
+[Unit]
+Description=LarksDroid private Android haptics, camera, fingerprint and credential endpoints
+PartOf=larksdroid.service
+
+[Socket]
+ListenSequentialPacket=%t/larksdroid/haptics.sock
+ListenSequentialPacket=%t/larksdroid/camera.sock
+ListenSequentialPacket=%t/larksdroid/fingerprint.sock
+ListenSequentialPacket=%t/larksdroid/credential.sock
+SocketMode=0666
+DirectoryMode=0700
+RemoveOnStop=true

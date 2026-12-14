@@ -17,7 +17,7 @@ index 38dddb9..4e328bc 100644
      // Additionally, the implementation assumes VK_KHR_dynamic_rendering_local_read to avoid
      // complications with VkRenderPass objects.
 +    //
-+    // Droidloom: only where depth and stencil fit beside every color attachment as input
++    // LarksDroid: only where depth and stencil fit beside every color attachment as input
 +    // attachments.  Otherwise ANGLE would offer fewer color attachments than the device has, 6
 +    // instead of 8 on Adreno with turnip, and games written for Adreno's own driver, which offers
 +    // 8 together with depth/stencil fetch, drop render targets they still read.

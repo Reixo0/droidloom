@@ -17,14 +17,14 @@ index 71e6c62..0a4fe84 100644
 +amd_cflags = [
 +    "-DDRV_AMDGPU",
 +    "-DDRI_DRIVER_DIR=/vendor/lib64/dri",
-+    "-DDROIDLOOM_MESA_PIPE_DRI_FORMATS",
++    "-DLARKSDROID_MESA_PIPE_DRI_FORMATS",
 +    "-DHAS_DMABUF_SYSTEM_HEAP",
 +]
  intel_cflags = [
      "-DDRV_I915",
      "-DDRV_XE",
  ]
-+droidloom_x86_cflags = amd_cflags + intel_cflags
++larksdroid_x86_cflags = amd_cflags + intel_cflags
 +
  meson_cflags = ["-DDRV_MESON"]
 @@ -89,6 +98,11 @@ mediatek_cflags = [
@@ -33,8 +33,8 @@ index 71e6c62..0a4fe84 100644
      name: "minigbm_defaults",
 +    include_dirs: [
 +        "external/libdrm/amdgpu",
-+        "vendor/droidloom/mesa3d/include",
-+        "vendor/droidloom/mesa3d/src",
++        "vendor/larksdroid/mesa3d/include",
++        "vendor/larksdroid/mesa3d/src",
 +    ],
  
      cflags: [
@@ -44,7 +44,7 @@ index 71e6c62..0a4fe84 100644
      ] + select(soong_config_variable("minigbm", "platform"), {
          "generic": generic_cflags,
 +        "amd": amd_cflags,
-+        "droidloom_x86": droidloom_x86_cflags,
++        "larksdroid_x86": larksdroid_x86_cflags,
          "intel": intel_cflags,
          "meson": meson_cflags,
          "msm": msm_cflags,
@@ -105,7 +105,7 @@ index be84519..b780aa8 100644
  
 +	/*
 +	 * Mesa's Android dril target does not implement the legacy image-allocation
-+	 * DRI ABI consumed below. Droidloom can still use minigbm's native AMD GEM
++	 * DRI ABI consumed below. LarksDroid can still use minigbm's native AMD GEM
 +	 * path with linear DMA-BUFs; all combinations registered above resolve to
 +	 * TILE_TYPE_LINEAR and therefore never call through the absent DRI object.
 +	 */
@@ -169,7 +169,7 @@ index bf980be..c45e39c 100644
  #include "GL/internal/dri_interface.h"
  #undef GL_GLEXT_LEGACY
  
-+#ifdef DROIDLOOM_MESA_PIPE_DRI_FORMATS
++#ifdef LARKSDROID_MESA_PIPE_DRI_FORMATS
 +#undef DIV_ROUND_UP
 +#include "util/format/u_formats.h"
 +#define __DRI_IMAGE_FORMAT_R8 PIPE_FORMAT_R8_UNORM

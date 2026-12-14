@@ -1,0 +1,12 @@
+[Unit]
+Description=LarksDroid native application catalog and theme
+PartOf=larksdroid.service
+After=larksdroid.service
+ConditionPathExists=/etc/larksdroid/cell.json
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/larksdroid-applications
+Restart=on-failure
+RestartSec=2
+

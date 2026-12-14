@@ -452,25 +452,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-android-policy"
+name = "larksdroid-android-policy"
 version = "0.1.0"
 dependencies = [
- "droidloom-denial-ipc",
- "droidloom-input-protocol",
- "droidloom-task-control",
+ "larksdroid-larks-ipc",
+ "larksdroid-input-protocol",
+ "larksdroid-task-control",
  "libc",
  "tempfile",
 ]
 
 [[package]]
-name = "droidloom-applications"
+name = "larksdroid-applications"
 version = "0.1.0"
 dependencies = [
  "async-io",
  "clap",
- "droidloom-contracts",
- "droidloom-cpu-placement",
- "droidloom-supervisor",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-supervisor",
  "futures-lite",
  "serde",
  "serde_json",
@@ -480,64 +480,64 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-audio"
+name = "larksdroid-audio"
 version = "0.1.0"
 dependencies = [
  "cc",
  "clap",
- "droidloom-audio-client",
- "droidloom-audio-protocol",
+ "larksdroid-audio-client",
+ "larksdroid-audio-protocol",
  "libc",
  "serde_json",
  "tempfile",
 ]
 
 [[package]]
-name = "droidloom-audio-client"
+name = "larksdroid-audio-client"
 version = "0.1.0"
 dependencies = [
- "droidloom-audio-protocol",
+ "larksdroid-audio-protocol",
  "libc",
 ]
 
 [[package]]
-name = "droidloom-audio-protocol"
+name = "larksdroid-audio-protocol"
 version = "0.1.0"
 dependencies = [
- "droidloom-denial-ipc",
+ "larksdroid-larks-ipc",
  "libc",
  "tempfile",
 ]
 
 [[package]]
-name = "droidloom-authentication"
+name = "larksdroid-authentication"
 version = "0.1.0"
 
 [[package]]
-name = "droidloom-camera"
+name = "larksdroid-camera"
 version = "0.1.0"
 dependencies = [
- "droidloom-device-protocol",
+ "larksdroid-device-protocol",
 ]
 
 [[package]]
-name = "droidloom-classpath-wrapper"
+name = "larksdroid-classpath-wrapper"
 version = "0.1.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
-name = "droidloom-composer"
+name = "larksdroid-composer"
 version = "0.1.0"
 dependencies = [
- "droidloom-denial-protocol",
- "droidloom-transport",
+ "larksdroid-larks-protocol",
+ "larksdroid-transport",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-contracts"
+name = "larksdroid-contracts"
 version = "0.1.0"
 dependencies = [
  "hex",
@@ -549,55 +549,55 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-cpu-placement"
+name = "larksdroid-cpu-placement"
 version = "0.1.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
-name = "droidloom-denial-endpoint"
+name = "larksdroid-larks-endpoint"
 version = "0.1.0"
 dependencies = [
- "droidloom-denial-ipc",
- "droidloom-denial-protocol",
- "droidloom-syncobj",
- "droidloom-transport",
+ "larksdroid-larks-ipc",
+ "larksdroid-larks-protocol",
+ "larksdroid-syncobj",
+ "larksdroid-transport",
  "tempfile",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-denial-ipc"
+name = "larksdroid-larks-ipc"
 version = "0.1.0"
 dependencies = [
- "droidloom-denial-protocol",
+ "larksdroid-larks-protocol",
  "libc",
  "tempfile",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-denial-protocol"
+name = "larksdroid-larks-protocol"
 version = "0.1.0"
 dependencies = [
- "droidloom-transport",
+ "larksdroid-transport",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-device-protocol"
+name = "larksdroid-device-protocol"
 version = "0.1.0"
 
 [[package]]
-name = "droidloom-devices"
+name = "larksdroid-devices"
 version = "0.1.0"
 dependencies = [
  "async-channel",
  "async-io",
  "clap",
- "droidloom-denial-ipc",
- "droidloom-device-protocol",
+ "larksdroid-larks-ipc",
+ "larksdroid-device-protocol",
  "futures-lite",
  "libc",
  "wayland-client",
@@ -606,14 +606,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-dmabuf-probe"
+name = "larksdroid-dmabuf-probe"
 version = "0.1.0"
 dependencies = [
  "cc",
  "clap",
  "drm",
  "drm-fourcc",
- "droidloom-transport",
+ "larksdroid-transport",
  "gbm",
  "gbm-sys",
  "serde",
@@ -625,11 +625,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-doctor"
+name = "larksdroid-doctor"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-contracts",
+ "larksdroid-contracts",
  "flate2",
  "serde",
  "serde_json",
@@ -637,7 +637,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-frame-timing"
+name = "larksdroid-frame-timing"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -647,60 +647,60 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-gapps"
+name = "larksdroid-gapps"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-contracts",
+ "larksdroid-contracts",
  "quick-xml",
  "serde_json",
  "tempfile",
 ]
 
 [[package]]
-name = "droidloom-gpu-gen"
+name = "larksdroid-gpu-gen"
 version = "0.1.0"
 dependencies = [
  "roxmltree",
 ]
 
 [[package]]
-name = "droidloom-gpu-protocol"
+name = "larksdroid-gpu-protocol"
 version = "0.1.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
-name = "droidloom-gpu-server"
+name = "larksdroid-gpu-server"
 version = "0.1.0"
 dependencies = [
- "droidloom-gpu-protocol",
+ "larksdroid-gpu-protocol",
  "libc",
  "wayland-client",
  "wayland-protocols",
 ]
 
 [[package]]
-name = "droidloom-gpu-triangle"
+name = "larksdroid-gpu-triangle"
 version = "0.1.0"
 dependencies = [
  "ash",
- "droidloom-syncobj",
+ "larksdroid-syncobj",
  "libc",
  "wayland-client",
  "wayland-protocols",
 ]
 
 [[package]]
-name = "droidloom-haptics"
+name = "larksdroid-haptics"
 version = "0.1.0"
 dependencies = [
- "droidloom-device-protocol",
+ "larksdroid-device-protocol",
 ]
 
 [[package]]
-name = "droidloom-image"
+name = "larksdroid-image"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -713,26 +713,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-input-protocol"
+name = "larksdroid-input-protocol"
 version = "0.1.0"
 
 [[package]]
-name = "droidloom-location"
+name = "larksdroid-location"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-denial-ipc",
- "droidloom-location-protocol",
+ "larksdroid-larks-ipc",
+ "larksdroid-location-protocol",
  "libc",
  "zbus",
 ]
 
 [[package]]
-name = "droidloom-location-protocol"
+name = "larksdroid-location-protocol"
 version = "0.1.0"
 
 [[package]]
-name = "droidloom-mesa"
+name = "larksdroid-mesa"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -745,15 +745,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-minigbm"
+name = "larksdroid-minigbm"
 version = "0.1.0"
 dependencies = [
- "droidloom-transport",
+ "larksdroid-transport",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-package"
+name = "larksdroid-package"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -764,11 +764,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-package-support"
+name = "larksdroid-package-support"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-supervisor",
+ "larksdroid-supervisor",
  "libc",
  "serde",
  "serde_json",
@@ -776,29 +776,29 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-power"
+name = "larksdroid-power"
 version = "0.1.0"
 dependencies = [
  "libc",
 ]
 
 [[package]]
-name = "droidloom-sensors"
+name = "larksdroid-sensors"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-denial-ipc",
- "droidloom-sensors-protocol",
+ "larksdroid-larks-ipc",
+ "larksdroid-sensors-protocol",
  "libc",
  "zbus",
 ]
 
 [[package]]
-name = "droidloom-sensors-protocol"
+name = "larksdroid-sensors-protocol"
 version = "0.1.0"
 
 [[package]]
-name = "droidloom-source"
+name = "larksdroid-source"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -811,17 +811,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-supervisor"
+name = "larksdroid-supervisor"
 version = "0.1.0"
 dependencies = [
  "async-io",
  "clap",
- "droidloom-contracts",
- "droidloom-cpu-placement",
- "droidloom-denial-ipc",
- "droidloom-device-protocol",
- "droidloom-task-control",
- "droidloom-window-policy",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-larks-ipc",
+ "larksdroid-device-protocol",
+ "larksdroid-task-control",
+ "larksdroid-window-policy",
  "futures-lite",
  "hex",
  "libc",
@@ -834,40 +834,40 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-surface-bridge"
+name = "larksdroid-surface-bridge"
 version = "0.1.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-syncobj"
+name = "larksdroid-syncobj"
 version = "0.1.0"
 dependencies = [
  "drm",
- "droidloom-cpu-placement",
- "droidloom-timing",
+ "larksdroid-cpu-placement",
+ "larksdroid-timing",
  "libc",
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-task-control"
+name = "larksdroid-task-control"
 version = "0.1.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "droidloom-timing"
+name = "larksdroid-timing"
 version = "0.1.0"
 dependencies = [
- "droidloom-cpu-placement",
+ "larksdroid-cpu-placement",
  "libc",
 ]
 
 [[package]]
-name = "droidloom-translation-bench"
+name = "larksdroid-translation-bench"
 version = "0.1.0"
 dependencies = [
  "clap",
@@ -878,7 +878,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-transport"
+name = "larksdroid-transport"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -886,14 +886,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-update"
+name = "larksdroid-update"
 version = "0.1.0"
 dependencies = [
  "clap",
- "droidloom-image",
- "droidloom-mesa",
- "droidloom-source",
- "droidloom-supervisor",
+ "larksdroid-image",
+ "larksdroid-mesa",
+ "larksdroid-source",
+ "larksdroid-supervisor",
  "hex",
  "libc",
  "serde",
@@ -903,31 +903,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-vulkan"
+name = "larksdroid-vulkan"
 version = "0.1.0"
 dependencies = [
- "droidloom-gpu-protocol",
- "droidloom-minigbm",
+ "larksdroid-gpu-protocol",
+ "larksdroid-minigbm",
  "libc",
 ]
 
 [[package]]
-name = "droidloom-wayland"
+name = "larksdroid-wayland"
 version = "0.1.0"
 dependencies = [
  "async-channel",
  "async-io",
  "drm-fourcc",
- "droidloom-contracts",
- "droidloom-cpu-placement",
- "droidloom-denial-endpoint",
- "droidloom-denial-ipc",
- "droidloom-denial-protocol",
- "droidloom-input-protocol",
- "droidloom-surface-bridge",
- "droidloom-syncobj",
- "droidloom-timing",
- "droidloom-window-policy",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-larks-endpoint",
+ "larksdroid-larks-ipc",
+ "larksdroid-larks-protocol",
+ "larksdroid-input-protocol",
+ "larksdroid-surface-bridge",
+ "larksdroid-syncobj",
+ "larksdroid-timing",
+ "larksdroid-window-policy",
  "futures-lite",
  "gbm",
  "hex",
@@ -947,7 +947,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "droidloom-window-policy"
+name = "larksdroid-window-policy"
 version = "0.1.0"
 dependencies = [
  "serde",

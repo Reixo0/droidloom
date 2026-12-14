@@ -11,11 +11,11 @@ The Composer path must use the protocol contract in `protocol/` and may never
 open a DRM card/KMS node.
 
 The Composer state machine is implemented in safe Rust at
-graphics/droidloom-composer. The exact minigbm handle parser lives in
-graphics/droidloom-minigbm, and the Binder-only slot/FD adapter lives in
-graphics/droidloom-composer-aidl. The Denial codec and audited Unix descriptor
-transport live in graphics/droidloom-denial-protocol and
-graphics/droidloom-denial-ipc. composer/aidl-lock.json pins the frozen Android
+graphics/larksdroid-composer. The exact minigbm handle parser lives in
+graphics/larksdroid-minigbm, and the Binder-only slot/FD adapter lives in
+graphics/larksdroid-composer-aidl. The Larks codec and audited Unix descriptor
+transport live in graphics/larksdroid-larks-protocol and
+graphics/larksdroid-larks-ipc. composer/aidl-lock.json pins the frozen Android
 interfaces, while composer/service-contract.json records the
 syncobj presentation-sink and service-registration boundary inside the Android
 vendor image.

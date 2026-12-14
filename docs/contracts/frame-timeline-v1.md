@@ -1,6 +1,6 @@
 # Exact frame timeline contract
 
-`denial_frame_timeline_v1` is an optional, product-neutral Wayland extension.
+`larks_frame_timeline_v1` is an optional, product-neutral Wayland extension.
 It adds a scheduling constraint to ordinary `wl_surface` commits; it does not
 create a window role or an alternate scene, input, resize, animation, or KMS
 path.
@@ -74,12 +74,12 @@ Every consumed grant ends in exactly one state:
 Android GPU completion, Wayland buffer release, and physical host presentation
 remain three independent synchronization events.
 
-## Droidloom presenter
+## LarksDroid presenter
 
-`graphics/droidloom-wayland` selects exact mode automatically when the global
+`graphics/larksdroid-wayland` selects exact mode automatically when the global
 is advertised at startup. Without it, ordinary portable commits and existing
 presentation feedback continue unchanged. Exact mode verifies that
-`wp_presentation` uses CLOCK_MONOTONIC, as required by Droidloom's host timing
+`wp_presentation` uses CLOCK_MONOTONIC, as required by LarksDroid's host timing
 records, before subscribing to an output.
 
 Each task subscribes to its presentation output, then its entered output, or
@@ -104,9 +104,9 @@ discard queued work and subscribe again; losing the global pauses existing
 exact producers. None of these timing operations releases a submitted GPU
 read or substitutes for the compositor's buffer-release fence.
 
-The shared XMLs are checked byte for byte against Denial's `dev` checkout by
-the Shared Wayland protocols CI workflow. To check a local Denial tree:
+The shared XMLs are checked byte for byte against Larks's `dev` checkout by
+the Shared Wayland protocols CI workflow. To check a local Larks tree:
 
 ```sh
-DROIDLOOM_DENIAL_SOURCE=/mnt/development/denial-os/denial cargo test --locked -j 1 -p droidloom-contracts --test repository_contracts shared_wayland_protocols_match_denial
+LARKSDROID_LARKS_SOURCE=/mnt/development/larks-os/larks cargo test --locked -j 1 -p larksdroid-contracts --test repository_contracts shared_wayland_protocols_match_larks
 ```

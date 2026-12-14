@@ -16,28 +16,28 @@ area. `mandatorySystemGestures()` and `systemGestures()` describe the bottom
 gesture area. Android's resource values alone do not create an inset source,
 and are not a substitute for these APIs.
 
-Droidloom launches ordinary applications in Android freeform tasks. The pinned
+LarksDroid launches ordinary applications in Android freeform tasks. The pinned
 Android 17 `InsetsPolicy.enforceInsetsPolicyForTarget()` removes navigation
-sources from floating windows. Droidloom's existing `DenialMessage::Insets`
+sources from floating windows. LarksDroid's existing `LarksMessage::Insets`
 transport is also not applied to Android. Setting a navigation resource or
 adding a task-local source alone therefore cannot fulfil this contract.
 
-`android/framework/0001-droidloom-bottom-navigation-insets.patch` makes Android
+`android/framework/0001-larksdroid-bottom-navigation-insets.patch` makes Android
 report the host's bars to app windows as a gesture-navigation phone does, in
 both orientations: a **27.7 dp status bar** on top, a **24 dp navigation bar**
 and **32 dp mandatory gesture area** at the bottom, the status bar's height as
 the top mandatory gesture area, and **30 dp back-gesture edges** left and right.
-The dp are Denial's: the display's short side is 1216 px at 468 dpi, so on the
+The dp are Larks's: the display's short side is 1216 px at 468 dpi, so on the
 NX809J that is 81, 70, 94 and 88 px, whatever density Android runs at.
 It uses
-the existing `ro.vendor.droidloom.surfaceflinger_tasks=true` product marker,
-already set by both Droidloom products, to preserve upstream behaviour outside
-Droidloom.
+the existing `ro.vendor.larksdroid.surfaceflinger_tasks=true` product marker,
+already set by both LarksDroid products, to preserve upstream behaviour outside
+LarksDroid.
 
 A window that asks to hide the status or navigation bar (immersive mode,
 `WindowInsetsController.hide`) gets that source invisible; the gesture areas
 stay. The task backend sends the front window's hidden bars to the host
-(task-control flags bits 5-6, `SetSystemBars`, denial-insets-v1
+(task-control flags bits 5-6, `SetSystemBars`, larks-insets-v1
 `set_hidden_bars`), which hides its own bars and shows them transiently after
 an edge swipe.
 
@@ -54,8 +54,8 @@ handling gestures remain host responsibilities.
 
 The app may consume or ignore its delivered insets. A dialog that does not
 overlap a host edge correctly receives zero overlap for that edge, even though
-bar visibility remains true. The heights are a fixed Droidloom policy;
-the host-provided `DenialMessage::Insets` values remain separate future work.
+bar visibility remains true. The heights are a fixed LarksDroid policy;
+the host-provided `LarksMessage::Insets` values remain separate future work.
 
 Inset reporting and task surface geometry must stay consistent. The input bridge
 uses Android's privileged `ActivityTaskManager.resizeTask` API after checking
@@ -74,10 +74,10 @@ For specialist component work, the older vendor/HAL smoke build reuses CI system
 partitions too, but rebuilding framework services is an explicit operation:
 
 ```sh
-DROIDLOOM_SOONG_SERVICES_ONLY=1 tools/droidloom-soong-core-smoke
+LARKSDROID_SOONG_SERVICES_ONLY=1 tools/larksdroid-soong-core-smoke
 # For x86_64:
-DROIDLOOM_ANDROID_PRODUCT=droidloom_x86_64 DROIDLOOM_SOONG_SERVICES_ONLY=1 \
-    tools/droidloom-soong-core-smoke
+LARKSDROID_ANDROID_PRODUCT=larksdroid_x86_64 LARKSDROID_SOONG_SERVICES_ONLY=1 \
+    tools/larksdroid-soong-core-smoke
 ```
 
 This verifies the source lock, applies the framework patch only for the build,
@@ -112,12 +112,12 @@ authorized installation; rebuilding alone does not change a running cell.
 
 ## Validation
 
-The patch adds `WmTests:DroidloomSystemBarInsetsTest`. Run that target from a
+The patch adds `WmTests:LarksDroidSystemBarInsetsTest`. Run that target from a
 framework-capable Android build with the patch applied. It checks actual
 WindowInsets calculations, density, moved/resized/maximum bounds, replacement
 of hidden status/navigation sources, preservation of IME sources, idempotence,
 freeform immersive windows, metrics, lack of hide/show control, and confinement
-to Droidloom app windows.
+to LarksDroid app windows.
 
 For runtime validation, inspect `getRootWindowInsets()` and both window-metrics
 APIs before/after `hide(systemBars())`, keyboard show/hide, task resizing,

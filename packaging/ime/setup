@@ -2,10 +2,10 @@
 # Android init invokes this once after boot, as shell. No app launch required.
 set -eu
 export PATH=/system/bin:/system/xbin
-apk=/droidloom/ime/DroidloomIME.apk
-marker=/data/local/tmp/droidloom-ime.sha256
+apk=/larksdroid/ime/LarksDroidIME.apk
+marker=/data/local/tmp/larksdroid-ime.sha256
 digest="$(sha256sum "$apk" | cut -d ' ' -f 1)"
-installed="$(cmd package path com.android.droidloom.ime 2>/dev/null || true)"
+installed="$(cmd package path com.android.larksdroid.ime 2>/dev/null || true)"
 previous=""
 if [ -f "$marker" ]; then previous="$(cat "$marker")"; fi
 if [ -z "$installed" ] || [ "$previous" != "$digest" ]; then
@@ -16,6 +16,6 @@ fi
 # The host's keyboard is Android's only one: the base image's AOSP keyboard
 # would otherwise stay installed beside it and list its setup as an app.
 cmd package disable-user --user 0 com.android.inputmethod.latin >/dev/null
-cmd input_method ime enable com.android.droidloom.ime/.HostInputMethod
-cmd input_method ime set com.android.droidloom.ime/.HostInputMethod
+cmd input_method ime enable com.android.larksdroid.ime/.HostInputMethod
+cmd input_method ime set com.android.larksdroid.ime/.HostInputMethod
 cmd settings put secure show_ime_with_hard_keyboard 1

@@ -16,11 +16,11 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-static const char kProcessContext[] = "u:r:droidloom_unconfined:s0";
-static const char kServiceContext[] = "u:r:droidloom_service:s0";
+static const char kProcessContext[] = "u:r:larksdroid_unconfined:s0";
+static const char kServiceContext[] = "u:r:larksdroid_service:s0";
 static const char kFileContext[] = "u:object_r:system_file:s0";
 #if defined(__aarch64__)
-static const char kCellMarker[] = "DROIDLOOM_CELL";
+static const char kCellMarker[] = "LARKSDROID_CELL";
 static const char kProcSelfFdPrefix[] = "/proc/self/fd/";
 static const char kSyntheticRootPrefix[] = "/newroot";
 
@@ -114,23 +114,23 @@ int selinux_check_access(const char *source __attribute__((unused)),
   return 0;
 }
 
-#define DROIDLOOM_NOOP_CONTEXT(function_name)                                  \
+#define LARKSDROID_NOOP_CONTEXT(function_name)                                  \
   int function_name(const char *context __attribute__((unused))) { return 0; }
 
-DROIDLOOM_NOOP_CONTEXT(setcon)
-DROIDLOOM_NOOP_CONTEXT(setexeccon)
-DROIDLOOM_NOOP_CONTEXT(setfscreatecon)
-DROIDLOOM_NOOP_CONTEXT(setsockcreatecon)
-DROIDLOOM_NOOP_CONTEXT(selinux_android_setcon)
+LARKSDROID_NOOP_CONTEXT(setcon)
+LARKSDROID_NOOP_CONTEXT(setexeccon)
+LARKSDROID_NOOP_CONTEXT(setfscreatecon)
+LARKSDROID_NOOP_CONTEXT(setsockcreatecon)
+LARKSDROID_NOOP_CONTEXT(selinux_android_setcon)
 
-#define DROIDLOOM_NOOP_PATH_CONTEXT(function_name)                             \
+#define LARKSDROID_NOOP_PATH_CONTEXT(function_name)                             \
   int function_name(const char *path __attribute__((unused)),                  \
                     const char *context __attribute__((unused))) {             \
     return 0;                                                                  \
   }
 
-DROIDLOOM_NOOP_PATH_CONTEXT(setfilecon)
-DROIDLOOM_NOOP_PATH_CONTEXT(lsetfilecon)
+LARKSDROID_NOOP_PATH_CONTEXT(setfilecon)
+LARKSDROID_NOOP_PATH_CONTEXT(lsetfilecon)
 
 int fsetfilecon(int fd __attribute__((unused)),
                 const char *context __attribute__((unused))) {

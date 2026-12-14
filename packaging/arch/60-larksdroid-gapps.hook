@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = larksdroid-gapps
+
+[Action]
+Description = Stopping LarksDroid before changing its optional Google-app images...
+When = PreTransaction
+Exec = /usr/lib/larksdroid/larksdroid-package-helper before-upgrade
+AbortOnFail

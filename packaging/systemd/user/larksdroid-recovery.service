@@ -1,0 +1,17 @@
+[Unit]
+Description=LarksDroid Android cell crash recovery
+BindsTo=larksdroid.service
+PartOf=larksdroid.service
+After=larksdroid.service
+ConditionPathExists=/etc/larksdroid/cell.json
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/systemctl start larksdroidd.service
+ExecStart=/usr/bin/larksdroidctl supervise --cell
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=150
+TimeoutStopSec=10

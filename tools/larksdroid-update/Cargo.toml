@@ -1,0 +1,20 @@
+[package]
+name = "larksdroid-update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+libc.workspace = true
+larksdroid-source = { path = "../larksdroid-source" }
+larksdroid-supervisor = { path = "../../runtime/larksdroid-supervisor" }
+
+
+larksdroid-image = { path = "../larksdroid-image" }
+larksdroid-mesa = { path = "../larksdroid-mesa" }

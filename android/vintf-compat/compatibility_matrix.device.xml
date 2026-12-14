@@ -1,5 +1,5 @@
 <!--
-    Droidloom uses the host Linux kernel and does not load an Android SELinux
+    LarksDroid uses the host Linux kernel and does not load an Android SELinux
     policy into it. A kernel policy version of zero is therefore the real
     runtime contract, not a missing Android service.
 -->

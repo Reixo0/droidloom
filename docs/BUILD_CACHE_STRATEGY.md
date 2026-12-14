@@ -1,6 +1,6 @@
 # Build cache strategy
 
-Droidloom keeps one persistent compiler workspace per build machine:
+LarksDroid keeps one persistent compiler workspace per build machine:
 
 ```text
 .work/arch/

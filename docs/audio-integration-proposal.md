@@ -10,13 +10,13 @@ device validation remain required.
 
 ## Implemented bridge and host checks
 
-`runtime/droidloom-audio` is a per-user PipeWire broker. The Android client in
-`android/audio/droidloom-audio-client` links statically into the default audio
+`runtime/larksdroid-audio` is a per-user PipeWire broker. The Android client in
+`android/audio/larksdroid-audio-client` links statically into the default audio
 HAL. Its PCM16, 48 kHz BUS streams use four dedicated size-sealed memfds; output
 FMQ transactions copy directly into the acquired pool slot, and input copies
 directly from that slot into FMQ. Capture grants use read-only descriptors.
 The broker registers those same allocations with PipeWire's application-buffer
-API and performs no PCM copy. Mute and master volume affect only Droidloom PCM.
+API and performs no PCM copy. Mute and master volume affect only LarksDroid PCM.
 
 Playback remains clocked when no host sink exists: PipeWire's dummy driver
 paces the stream, while WirePlumber's `node.linger` policy waits for an output
@@ -29,9 +29,9 @@ renegotiation, since its producer could otherwise overwrite a live reader.
 The isolated integration test covers no sink, sink arrival/removal, a borrowed
 credit during port reconfiguration, monotonic progress and node cleanup.
 
-The separate `droidloom-audio.socket` user unit owns
-`%t/droidloom/audio.sock`; the supervisor projects its inode at
-`/dev/socket/droidloom/audio`. Socket activation preserves this inode across
+The separate `larksdroid-audio.socket` user unit owns
+`%t/larksdroid/audio.sock`; the supervisor projects its inode at
+`/dev/socket/larksdroid/audio`. Socket activation preserves this inode across
 broker restarts. New connections receive fresh generations. The current preview
 authenticates Android audioserver's host UID 1041; production subordinate UID
 mapping will need the supervisor to provide the mapped identity.
@@ -82,7 +82,7 @@ set the valid sample count or bypass playback backpressure. No global host
 quantum is changed.
 
 `android/audio/0001-host-buffered-playback.patch` updates AudioSystem's minimum
-playback-buffer calculation in `libaudiobase.so`. On `ro.hardware=droidloom`,
+playback-buffer calculation in `libaudiobase.so`. On `ro.hardware=larksdroid`,
 two mixer periods cover producer scheduling; PipeWire's downstream device delay
 is not duplicated in each application's minimum queue. Other Android platforms
 retain upstream sizing, and apps retain explicitly requested larger queues.
@@ -122,8 +122,8 @@ resolved. This confirms acceptable audible latency and clear playback on the
 tested Bluetooth route; physical end-to-end latency has not been measured.
 
 Microphone capture defaults to denied. A host-user grant can be configured in
-`~/.config/droidloom/audio.env` with `DROIDLOOM_AUDIO_CAPTURE=1`. Removing the grant
-and restarting `droidloom-audio.service` stops existing capture and invalidates
+`~/.config/larksdroid/audio.env` with `LARKSDROID_AUDIO_CAPTURE=1`. Removing the grant
+and restarting `larksdroid-audio.service` stops existing capture and invalidates
 its generation. Reopening the Android recording stream obtains the new policy.
 Android's app permission checks remain in force. This grant applies to the cell,
 not individual Android apps. Missing endpoints and denied capture retain the
@@ -137,8 +137,8 @@ desktop session-manager policy or physical device availability.
 Run the focused host tests with PipeWire tools and development headers installed:
 
 ```sh
-cargo test --locked -j 1 -p droidloom-audio -p droidloom-audio-client -p droidloom-audio-protocol
-cargo run --locked -j 1 -p droidloom-update -- -j 1 audio-build --work .work/arch/build
+cargo test --locked -j 1 -p larksdroid-audio -p larksdroid-audio-client -p larksdroid-audio-protocol
+cargo run --locked -j 1 -p larksdroid-update -- -j 1 audio-build --work .work/arch/build
 ```
 
 The tests launch an isolated PipeWire server and null-sink monitor, preserving
@@ -209,7 +209,7 @@ The table describes the baseline before the implementation above.
 | Cell transport | Graphics FD-passing infrastructure | Audio-specific protocol, endpoint delegation, bounded buffers and ownership transitions |
 | Integration | Both ARM64 and x86_64 products include the audio APEX | Backend packaging, dependencies, startup/reconnect/teardown and diagnostics |
 
-The baseline policy's “Droidloom Silent Input” label does not establish zero-filled
+The baseline policy's “LarksDroid Silent Input” label does not establish zero-filled
 capture: the pinned `DriverStubImpl::transfer` fills connected stub input with
 `std::rand()` bytes. A denied or unavailable real microphone needs explicit,
 tested behavior rather than inheriting this simulation.
@@ -310,7 +310,7 @@ target; general app-to-speaker zero-copy is not an established capability.
   discontinuities and all stream operations: open, start, pause, drain, flush,
   standby and close. Both directions need bounded disconnect and restart paths.
 - Reuse or extract the low-level `SeqPacket`/`SCM_RIGHTS`/peer-credential code
-  from `droidloom-denial-ipc`; its typed protocol and limits are graphics-specific.
+  from `larksdroid-larks-ipc`; its typed protocol and limits are graphics-specific.
   Authenticate the actual cell/session through supervisor delegation and peer
   credentials. Package names supplied by Android are not host authentication.
 - Allocate dedicated, size-sealed sample memory for each authorized stream;
@@ -370,7 +370,7 @@ That is historical evidence and was not rechecked for this source audit. Real
 Moto playback/capture needs host device support as well as this portable bridge;
 null-sink tests cannot prove speaker or microphone operation. Echo cancellation
 remains a separate milestone. Cellular call audio belongs to native telephony,
-outside Droidloom.
+outside LarksDroid.
 
 ## Pinned source entry points
 

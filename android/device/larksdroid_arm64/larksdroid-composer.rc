@@ -1,0 +1,13 @@
+import /larksdroid/ime/larksdroid-home.rc
+
+service vendor.larksdroid-composer /vendor/bin/hw/android.hardware.graphics.composer3-service.larksdroid
+    class hal animation
+    user system
+    group system graphics drmrpc
+    capabilities SYS_NICE
+    socket larksdroid-task-control seqpacket+listen 0660 system system
+    socket larksdroid-surfaceflinger seqpacket+listen 0660 system graphics
+    interface aidl android.hardware.graphics.composer3.IComposer/default
+    stdio_to_kmsg
+    onrestart restart surfaceflinger
+    task_profiles MaxPerformance

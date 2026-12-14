@@ -2,10 +2,10 @@
 # Invoked once after boot as shell, independently of keyboard provisioning.
 set -eu
 export PATH=/system/bin:/system/xbin
-apk=/droidloom/ime/DroidloomHome.apk
-package=com.android.droidloom.home
+apk=/larksdroid/ime/LarksDroidHome.apk
+package=com.android.larksdroid.home
 component=$package/.HomeActivity
-marker=/data/local/tmp/droidloom-home.sha256
+marker=/data/local/tmp/larksdroid-home.sha256
 digest="$(sha256sum "$apk" | cut -d ' ' -f 1)"
 installed="$(cmd package path --user 0 "$package" 2>/dev/null || true)"
 previous=""
@@ -21,7 +21,7 @@ resolved="$(cmd package resolve-activity --brief --user 0 \
     -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n 1)"
 case "$resolved" in
     "$component"|"$package/$package.HomeActivity") ;;
-    *) echo "Droidloom HOME resolution failed: $resolved" >&2; exit 1;;
+    *) echo "LarksDroid HOME resolution failed: $resolved" >&2; exit 1;;
 esac
 # Retire the stock launcher only after the replacement HOME is verified.
 # This is per-user and reversible; the base APK and its data remain intact.

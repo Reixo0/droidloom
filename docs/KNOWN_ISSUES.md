@@ -30,18 +30,18 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   only all-known-off outputs request sleep. The 78 presenter tests pass, including
   protocol-object retirement, late notifications and remaining-panel DPMS.
   The cached ARM64 presenter is installed and running on the tablet without a
-  host reboot or Denial restart; physical unplug/reconnect validation is pending. This does not claim that every Android app handles the
+  host reboot or Larks restart; physical unplug/reconnect validation is pending. This does not claim that every Android app handles the
   resulting window resize correctly.
 - **Clash of Clans on the x86_64 desktop.** Version 18.600.5 rejected inherited
   Cuttlefish product identities (`02`), then rejected the ARM64 phone-specific
-  `readlink` wrapper exported by Droidloom's compatibility library (`16`).
+  `readlink` wrapper exported by LarksDroid's compatibility library (`16`).
   The x86_64 library now leaves `readlink` to bionic; ARM64 behavior and SELinux
-  compatibility operations are unchanged. With local truthful Droidloom
+  compatibility operations are unchanged. With local truthful LarksDroid
   system/product/system_ext identity overlays and the corrected library, the
   original Play Store APKs reached the rendered age-entry screen without either
   exception. The identity overlays are not yet part of general image assembly;
   this is local startup validation, not a released package fix or verified gameplay.
-  Launch through Droidloom: direct diagnostic Android activity starts can render
+  Launch through LarksDroid: direct diagnostic Android activity starts can render
   internally without registering a native desktop window.
 - **Brawl Stars on the x86_64 desktop: local startup fix validated.** The
   original Play Store ARM64 build 69.252 previously exited during native startup.
@@ -66,7 +66,7 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   translator SHA-256 is
   `02b00904b92a7c3188189debc5883ca23a5073732508c65fbe159367e3ed67f8`;
   rollback configuration is retained under
-  `/var/lib/droidloom/rollback/breakpoint-ptrace-02b00904/`.
+  `/var/lib/larksdroid/rollback/breakpoint-ptrace-02b00904/`.
   The existing Clash compatibility and identity overrides remain intact.
   These are local Digitalis working-tree changes and development overrides,
   not a released package fix, exhaustive gameplay validation, or proof that
@@ -110,7 +110,7 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   the x86_64 development workstation, with JIT and optimizing-tier execution
   recorded in Android logs. Broader compatibility, sustained playback and
   performance remain under test. ARM32, RenderScript and standalone ARM
-  executables are unsupported. `droidloomctl install` still accepts only a
+  executables are unsupported. `larksdroidctl install` still accepts only a
   standalone APK; the TikTok bundle was installed through an Android package
   manager split session. TikTok needed its explicit catalog launcher component
   (`com.zhiliaoapp.musically/com.ss.android.ugc.aweme.splash.SplashActivity`)
@@ -182,12 +182,12 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   `android.hardware.touchscreen.multitouch` and
   `android.hardware.touchscreen.multitouch.distinct`. A matching local override
   is active on that workstation, with `input.xml.before-multitouch` alongside
-  it for rollback. Restarting Droidloom activated the flags but left Brawl Stars
+  it for rollback. Restarting LarksDroid activated the flags but left Brawl Stars
   incompatible in Play Store. After clearing only Play Store's cache, stopping
   the Store process and reopening the listing, the user confirmed compatibility
   was resolved. This does not establish gameplay or integrity-check support.
   On the OnePlus Pad 4, Endfield 1.5.3's manifest required
-  `android.hardware.vulkan.version`. Droidloom's runtime probe now reports
+  `android.hardware.vulkan.version`. LarksDroid's runtime probe now reports
   Vulkan 1.4 and hardware level 1 on that device. The cell restart alone left
   Play's incompatibility result cached. Clearing only Play Store's cache through
   Android Settings, force-stopping it and reopening Endfield's listing exposed
@@ -207,14 +207,14 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   or engine defect, sustained gameplay or performance. OpenGL ES forcing instead
   produced “Unable to initialize the Unity Engine Gfx API.” See the
   [startup command](BUILDING.md#endfield-startup-workaround); the argument is
-  supplied per launch and is not yet persisted by Droidloom's normal launcher.
+  supplied per launch and is not yet persisted by LarksDroid's normal launcher.
   Gameplay loading has since reproduced a separate failure with that flag:
   `EntityQueryV2.GetBlockRanges` repeatedly grows an unsafe list, then Unity
   passes length `0xffffffff80001000` to `madvise`/`mprotect`; the kernel rejects
   those calls with `EINVAL`/`ENOMEM`. Approximately 4.1 GiB of host memory was
   still available. The original tombstone shows `UnsafeList.Realloc` and a
   deliberate Unity `SIGTRAP`; the later CrashSight `SIGSEGV` is secondary.
-  Function probes traced the growth to a zero worker count. Droidloom omitted
+  Function probes traced the growth to a zero worker count. LarksDroid omitted
   CPU discovery masks from its synthetic sysfs, causing Bionic to report one
   CPU despite eight usable cores. The supervisor now exposes only the CPU masks,
   capacities and maximum-frequency metadata through read-only binds. With the
@@ -243,7 +243,7 @@ commands are in [INSTALL.md](INSTALL.md); source builds are in
   Runtime DRM/integrity behavior remains untested.
   Installing an APK does not establish that
   its account, billing, integrity checks or other service dependencies will work.
-- **Standalone APKs only.** `droidloomctl install` accepts one standalone APK.
+- **Standalone APKs only.** `larksdroidctl install` accepts one standalone APK.
   Split bundles, drag-and-drop installation and separate game assets are not
   supported by the command. Older preview packages need an update to provide it.
 
@@ -254,7 +254,7 @@ explain NTE's rendering. Source fixes have passed host validation in the separat
 Digitalis checkout and are active on the development desktop through the
 Android file-override mechanism. The audited
 Digitalis source revision is `3ba3e75` in the local translation checkout; source
-paths below are relative to that checkout, not to Droidloom. Preserve these
+paths below are relative to that checkout, not to LarksDroid. Preserve these
 findings when updating the translation source.
 
 Validation: the source-built `berberis_arm64_host_tests` completed 3,736 tests:
@@ -273,22 +273,22 @@ The implementation and tests are working-tree changes in
 unchanged upstream source pin. Build with `--native-bridge-source` as documented
 in [BUILDING.md](BUILDING.md). The Android NativeBridge target also built
 successfully. Installation uses the existing 0.1.0-17 package pair and GApps
-images, with two entries in `/etc/droidloom/cell.json` overriding
-`/system/lib64/libberberis_arm64.so` and `/system/etc/droidloom-native-bridge.json`
-from `/usr/lib/droidloom/local-overrides/fp-rounding-025fcee7/`.
+images, with two entries in `/etc/larksdroid/cell.json` overriding
+`/system/lib64/libberberis_arm64.so` and `/system/etc/larksdroid-native-bridge.json`
+from `/usr/lib/larksdroid/local-overrides/fp-rounding-025fcee7/`.
 All other inventoried NativeBridge build outputs matched the prior installation.
 The activated library SHA-256 is
 `025fcee736709ff2d62f45225fe41148414a44859043716fdcda2a7306ec629f`.
-Droidloom was restarted and NTE launched at 2560x1440; its process mapped the
+LarksDroid was restarted and NTE launched at 2560x1440; its process mapped the
 installed override's inode and its namespace-visible library matched that hash.
 The user subsequently reported substantially improved graphics. This is user
 acceptance evidence for the combined change, not attribution to any one fix.
 The existing 64 GiB data disk, game assets and Google account were retained.
 The pre-install cell configuration is backed up at
-`/var/lib/droidloom/rollback/fp-rounding-025fcee7/cell.json`.
-To roll back this activation, stop Droidloom, remove these two override entries
+`/var/lib/larksdroid/rollback/fp-rounding-025fcee7/cell.json`.
+To roll back this activation, stop LarksDroid, remove these two override entries
 (or restore that backup if no later configuration changes must be retained),
-then start Droidloom. The packaged translator remains available underneath.
+then start LarksDroid. The packaged translator remains available underneath.
 
 ### TR-001: half-precision conversion truncates in interpreter paths
 
@@ -453,7 +453,7 @@ modified as part of documenting this report.
 
 Initial follow-up read 218 retained per-app log lines, consisting of translator
 dispatch/translation counters without a shader, format or precision diagnostic.
-The inspected Droidloom compositor shader uses `mediump` texture sampling and
+The inspected LarksDroid compositor shader uses `mediump` texture sampling and
 alpha multiplication; its declaration alone neither demonstrates reduced
 precision on this GPU nor attributes either observation to that compositing
 path. No rendering setting, shader, translator mode or runtime state was
@@ -522,11 +522,11 @@ The subsequent source fixes and full-suite results are recorded above.
 
 ## Desktop and runtime
 
-- **Startup is manual.** Run `droidloomctl start` before launching an app. App
+- **Startup is manual.** Run `larksdroidctl start` before launching an app. App
   launch does not start a stopped runtime. First boot may take longer than later
   starts while Android initializes its data.
 - **Direct layer composition needs host support.** The global layer-export path
-  requires Denial's surface alpha and buffer-orientation handling. Unsupported
+  requires Larks's surface alpha and buffer-orientation handling. Unsupported
   effects, secure/protected content, HDR, formats, and inexact fractional geometry
   retain SurfaceFlinger composition. Package and unit checks do not establish
   visual correctness or a measured performance gain; those need acceptance in
@@ -545,28 +545,28 @@ The subsequent source fixes and full-suite results are recorded above.
   depends on a feature (NFC's `persistentWhenFeatureAvailable`) keeps the
   answer from before a vendor update declared that feature. Android's NFC app
   then never starts. Until updates invalidate the cache, remove that app's
-  cache entry and restart Droidloom.
+  cache entry and restart LarksDroid.
 - **Android's auto-rotate reset the RedMagic 11 Pro.** With the host's
   sensors in Android and Android's auto-rotate on, the phone reset silently
   (no kernel message) twice, 10 s and 2.5 min after Android had sensor data;
   with auto-rotate off it has not. Android rotating its display is the
   suspect. Keep Android's auto-rotate off; the host rotates its own screen.
 - **Restarting the sensor socket cuts Android off.** The supervisor binds the
-  inode of `droidloom-sensors.socket` (as it does location's and audio's)
+  inode of `larksdroid-sensors.socket` (as it does location's and audio's)
   when Android starts. Restarting the broker service keeps the socket;
   stopping the socket unit makes a new one, which Android reaches only after
-  Droidloom restarts.
+  LarksDroid restarts.
 - **Shared host kernel.** This is an Android container runtime, not a virtual
   machine. See [security requirements](threat-model-v2.md) for isolation boundaries.
 - **The built-in display's channel closes without a goodbye.** When the host
   resizes the output, as a phone does on every rotation, SurfaceFlinger
   reconnects display 0 and opens a new presentation channel at the new size.
-  The old window is destroyed, but `~DroidloomNativeWindow`
-  (`android/surfaceflinger/0001-droidloom-direct-denial-render-surface.patch`)
+  The old window is destroyed, but `~LarksDroidNativeWindow`
+  (`android/surfaceflinger/0001-larksdroid-direct-larks-render-surface.patch`)
   sends `Retire` only for task windows, so task 0 just closes its socket and
   Composer logs `SurfaceFlinger bridge disconnected: receive SurfaceFlinger
   request: peer closed the protocol connection`
-  (`graphics/droidloom-composer-service/src/surface_bridge.rs`). Nothing
+  (`graphics/larksdroid-composer-service/src/surface_bridge.rs`). Nothing
   breaks: the new channel serves the display. Seen on the RedMagic 11 Pro, one
   line per rotation, and on the Pad 4 without rotations, so something else
   also reconnects display 0 there. Fix: give the bootstrap channel its own
@@ -587,8 +587,8 @@ investigate first, not measured shares of CPU time or latency.
    timestamps. Restrict clipboard ordering to operations that require it,
    preserve gesture/key ordering under overload, and timestamp at receipt.
    Validate with a stalled clipboard peer while delivering touch and keys.
-   Sources: [presenter](../graphics/droidloom-wayland/src/main.rs),
-   [clipboard state](../graphics/droidloom-wayland/src/clipboard/mod.rs).
+   Sources: [presenter](../graphics/larksdroid-wayland/src/main.rs),
+   [clipboard state](../graphics/larksdroid-wayland/src/clipboard/mod.rs).
 
 2. **Direct input removes the former Composer backpressure coupling.**
    The presenter now writes to InputFlinger on a dedicated nonblocking socket.
@@ -598,8 +598,8 @@ investigate first, not measured shares of CPU time or latency.
    protocol 1.6, with stale generations rejected. Headless tests cover FIFO
    backpressure, overflow, delegated FD ownership, scaling and recovery. Live
    input/graphics responsiveness and latency still need acceptance and measurement.
-   Sources: [direct writer](../graphics/droidloom-wayland/src/input.rs),
-   [handoff](../graphics/droidloom-composer-service/src/input_handoff.rs).
+   Sources: [direct writer](../graphics/larksdroid-wayland/src/input.rs),
+   [handoff](../graphics/larksdroid-composer-service/src/input_handoff.rs).
 
 3. **Catalog polling and per-query ART startup are removed in source.**
    The catalog subscribes to package/user/locale events through a directly
@@ -607,8 +607,8 @@ investigate first, not measured shares of CPU time or latency.
    while healthy idle. Its adapter runs inside system_server; missing icons
    are batched. Failures retry with backoff. Measure idle wakeups and refresh
    cost across catalog sizes and validate package/locale changes on each target.
-   Sources: [event loop](../runtime/droidloom-applications/src/main.rs),
-   [reconciliation](../runtime/droidloom-applications/src/lib.rs).
+   Sources: [event loop](../runtime/larksdroid-applications/src/main.rs),
+   [reconciliation](../runtime/larksdroid-applications/src/lib.rs).
 
 4. **Notification deltas remove unchanged-entry encoding.**
    Notification ABI 3 establishes a full snapshot per connection, then sends
@@ -618,8 +618,8 @@ investigate first, not measured shares of CPU time or latency.
    reusable icon identities remain a possible improvement. Icon rendering is
    cached and the host avoids unchanged desktop Notify calls. Measure traffic and CPU
    while one notification updates among many unchanged entries. Sources:
-   [Android writer](../android/framework/droidloom-systemui/src/com/android/systemui/notifications/NotificationBridge.java),
-   [host reconciliation](../graphics/droidloom-wayland/src/notifications/mod.rs).
+   [Android writer](../android/framework/larksdroid-systemui/src/com/android/systemui/notifications/NotificationBridge.java),
+   [host reconciliation](../graphics/larksdroid-wayland/src/notifications/mod.rs).
 
 The checkout moves input reception, gesture/key state and event construction
 into InputFlinger, removing the per-event Java/Binder path and task-bounds query.
@@ -643,8 +643,8 @@ results on the event socket. Scenes reference only confirmed imports; pending or
 failed imports use composed fallback, and batch completion schedules the latest
 scene. Failure caching avoids retries on every frame. Legacy allocation
 registration and composition-mode barriers retain their synchronous contracts.
-Source: [asynchronous SurfaceFlinger commits](../android/surfaceflinger/0011-droidloom-async-layer-commits.patch).
-The [import extension](../android/surfaceflinger/0012-droidloom-async-imports.patch)
+Source: [asynchronous SurfaceFlinger commits](../android/surfaceflinger/0011-larksdroid-async-layer-commits.patch).
+The [import extension](../android/surfaceflinger/0012-larksdroid-async-imports.patch)
 keeps import confirmation independent of real GPU release dependencies. Cold
 startup, resize behavior and performance still require live acceptance and
 measurement.
@@ -678,7 +678,7 @@ color identity. The root still commits the scene, new tickets still establish
 GPU reads, and hide clears the cached attachment. Private-socket tests cover
 static siblings, new tickets, geometry/color changes and reappearance. This
 reduces protocol work; frame-time gains are unmeasured. Partial-damage transport
-remains deferred for the current Denial target, with full damage on changed layers.
+remains deferred for the current Larks target, with full damage on changed layers.
 
 ## Build and distribution
 
@@ -700,10 +700,10 @@ Include the package revision, compositor, GPU, APK version and architecture, the
 command used, and what appeared on screen. Collect logs before restarting Android:
 
 ```console
-pacman -Q droidloom-runtime droidloom-image
-droidloomctl logs -n 500
-droidloomctl crashes com.example.app
-journalctl --user -u droidloom.service -n 100 --no-pager
+pacman -Q larksdroid-runtime larksdroid-image
+larksdroidctl logs -n 500
+larksdroidctl crashes com.example.app
+journalctl --user -u larksdroid.service -n 100 --no-pager
 ```
 
 Replace `com.example.app` with the affected package. Review logs for personal

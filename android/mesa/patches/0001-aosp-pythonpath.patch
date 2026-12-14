@@ -1,4 +1,4 @@
-From: Droidloom <droidloom@localhost>
+From: LarksDroid <larksdroid@localhost>
 Subject: [PATCH 1/2] android: use AOSP's pinned Mako for Meson generators
 
 The Android build runs behind AOSP's PATH interposer. Use the source-pinned

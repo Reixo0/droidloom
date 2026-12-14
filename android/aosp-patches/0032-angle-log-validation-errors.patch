@@ -48,7 +48,7 @@ index 9bd6b60..221a793 100644
  
      std::atomic<uint32_t> mErrorMessageCount;
      uint32_t mMaxErrorMessages;
-+    // Droidloom: debug.angle.log_validation_errors=1 logs every validation error as a warning.
++    // LarksDroid: debug.angle.log_validation_errors=1 logs every validation error as a warning.
 +    const bool mLogValidationErrors;
  
      // The following are atomic and lockless as they are very frequently accessed.

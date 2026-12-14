@@ -1,0 +1,260 @@
+diff --git a/services/surfaceflinger/LarksDroidLayers.cpp b/services/surfaceflinger/LarksDroidLayers.cpp
+index af22bcb..6c2d062 100644
+--- a/services/surfaceflinger/LarksDroidLayers.cpp
++++ b/services/surfaceflinger/LarksDroidLayers.cpp
+@@ -1,6 +1,7 @@
+ /* SPDX-License-Identifier: GPL-3.0-or-later */
+ #include "LarksDroidLayers.h"
+ #include "BackgroundExecutor.h"
++#include "LarksDroidTiming.h"
+ 
+ #include <android-base/properties.h>
+ #include <common/FlagManager.h>
+@@ -33,7 +34,7 @@ namespace android {
+ namespace {
+ constexpr size_t kMaxLayers = 64, kMaxBuffers = 128;
+ using Read = LarksDroidReleaseQueue<sp<Fence>>::Read;
+-LarksDroidReleaseQueue<sp<Fence>> reads;
++LarksDroidReleaseQueue<sp<Fence>> reads{larksdroidAudit()};
+ uint32_t u32(const uint8_t* p) {
+     uint32_t v;
+     std::memcpy(&v, p, 4);
+@@ -443,13 +444,14 @@ bool larksdroidAsyncReleasesEnabled() {
+     return enabled;
+ }
+ void enqueueLarksDroidCallback(const std::vector<ReleaseCallbackId>& ids, std::vector<const void*> lanes,
+-                             std::function<void(LarksDroidReadFences)> callback) {
++                             std::function<void(LarksDroidReadFences)> callback,
++                             std::string label) {
+     std::vector<LarksDroidReleaseQueue<sp<Fence>>::Key> keys;
+     for (const auto& id : ids) keys.emplace_back(id.bufferId, id.framenumber);
+     reads.defer(keys, std::move(lanes), [callback = std::move(callback)](LarksDroidReadFences fences) {
+         BackgroundExecutor::getInstanceForTransaction().sendCallbacks({
+             [callback, fences = std::move(fences)]() mutable { callback(std::move(fences)); }});
+-    });
++    }, std::move(label));
+ }
+ sp<Fence> mergeLarksDroidReleaseFence(const ReleaseCallbackId& id, sp<Fence> fence,
+                                     const LarksDroidReadFences& readFences) {
+diff --git a/services/surfaceflinger/LarksDroidLayers.h b/services/surfaceflinger/LarksDroidLayers.h
+index e72059c..9b22bcd 100644
+--- a/services/surfaceflinger/LarksDroidLayers.h
++++ b/services/surfaceflinger/LarksDroidLayers.h
+@@ -21,7 +21,8 @@ class Output;
+ bool larksdroidAsyncReleasesEnabled();
+ using LarksDroidReadFences = LarksDroidReleaseQueue<sp<Fence>>::Fences;
+ void enqueueLarksDroidCallback(const std::vector<ReleaseCallbackId>& ids, std::vector<const void*> lanes,
+-                             std::function<void(LarksDroidReadFences)> callback);
++                             std::function<void(LarksDroidReadFences)> callback,
++                             std::string label = {});
+ // Failure to preserve a dependency is fatal: later completion callbacks can
+ // otherwise make BLAST recycle a buffer whose earlier release was withheld.
+ sp<Fence> mergeLarksDroidReleaseFence(const ReleaseCallbackId& id, sp<Fence> fence,
+diff --git a/services/surfaceflinger/LarksDroidReleaseQueue.h b/services/surfaceflinger/LarksDroidReleaseQueue.h
+index 6cd6776..612bcc3 100644
+--- a/services/surfaceflinger/LarksDroidReleaseQueue.h
++++ b/services/surfaceflinger/LarksDroidReleaseQueue.h
+@@ -2,6 +2,8 @@
+ #pragma once
+ 
+ #include <algorithm>
++#include <chrono>
++#include <cinttypes>
+ #include <cstdint>
+ #include <functional>
+ #include <map>
+@@ -9,9 +11,12 @@
+ #include <mutex>
+ #include <optional>
+ #include <set>
++#include <string>
+ #include <utility>
+ #include <vector>
+ 
++#include <log/log.h>
++
+ namespace android {
+ 
+ // Fence availability is a dependency, never a wait on a callback executor.
+@@ -19,6 +24,10 @@ namespace android {
+ template <class Value>
+ class LarksDroidReleaseQueue {
+ public:
++    // Backlog reports, with job labels and ages, cost time on every release;
++    // they are kept only when diagnostics ask for them.
++    explicit LarksDroidReleaseQueue(bool reportBacklog = false) : mReportBacklog(reportBacklog) {}
++
+     using Key = std::pair<uint64_t, uint64_t>;
+     using Fences = std::map<Key, std::vector<Value>>;
+     using Callback = std::function<void(Fences)>;
+@@ -59,12 +68,15 @@ public:
+     // A job keeps order within each of its lanes and waits for all of them.
+     // Completions use one lane per surface; commit notifications and
+     // independent buffer releases use none.
+-    void defer(const std::vector<Key>& keys, std::vector<const void*> lanes, Callback callback) {
++    void defer(const std::vector<Key>& keys, std::vector<const void*> lanes, Callback callback,
++               std::string label = {}) {
+         std::lock_guard dispatch(mDispatchMutex);
+         std::vector<std::function<void()>> ready;
+         {
+             std::lock_guard lock(mMutex);
+-            Job job{{}, std::move(lanes), std::move(callback)};
++            Job job{{}, std::move(lanes), std::move(callback), std::move(label),
++                    mReportBacklog ? std::chrono::steady_clock::now()
++                                   : std::chrono::steady_clock::time_point{}};
+             for (const auto& key : keys) {
+                 auto it = mReads.find(key);
+                 if (it != mReads.end()) job.reads.emplace(key, it->second);
+@@ -80,37 +92,78 @@ private:
+         std::map<Key, std::vector<std::shared_ptr<Read>>> reads;
+         std::vector<const void*> lanes;
+         Callback callback;
++        std::string label;
++        std::chrono::steady_clock::time_point queued;
+     };
+     std::vector<std::function<void()>> takeReadyLocked() {
+         std::vector<std::function<void()>> ready;
+         std::set<const void*> blocked;
+         for (auto it = mJobs.begin(); it != mJobs.end();) {
++            // A blocked lane keeps its later jobs in order; skip them without
++            // visiting their reads. Collect fences only for a ready job.
+             bool available = std::none_of(it->lanes.begin(), it->lanes.end(),
+                                           [&](const void* lane) { return blocked.contains(lane); });
+-            Fences fences;
+-            for (const auto& [key, reads] : it->reads) {
+-                for (const auto& read : reads) {
+-                    if (!read->fence) { available = false; break; }
+-                    fences[key].push_back(*read->fence);
+-                }
++            for (auto entry = it->reads.begin(); available && entry != it->reads.end(); ++entry) {
++                available = std::all_of(entry->second.begin(), entry->second.end(),
++                                        [](const auto& read) { return read->fence.has_value(); });
+             }
+             if (!available) {
+                 blocked.insert(it->lanes.begin(), it->lanes.end());
+                 ++it;
+                 continue;
+             }
++            Fences fences;
++            for (const auto& [key, reads] : it->reads) {
++                auto& values = fences[key];
++                for (const auto& read : reads) values.push_back(*read->fence);
++            }
+             ready.push_back([callback = std::move(it->callback), fences = std::move(fences)]() mutable {
+                 callback(std::move(fences));
+             });
+             it = mJobs.erase(it);
+         }
++        noteBacklogLocked();
+         return ready;
+     }
++    // Diagnostic: report a growing backlog at most every two seconds.
++    void noteBacklogLocked() {
++        if (!mReportBacklog || mJobs.size() < 64) return;
++        const auto now = std::chrono::steady_clock::now();
++        if (now < mNextBacklogReport) return;
++        mNextBacklogReport = now + std::chrono::seconds(2);
++        std::map<const void*, std::pair<size_t, const Job*>> lanes;
++        for (const auto& job : mJobs) {
++            auto& entry = lanes[job.lanes.empty() ? nullptr : job.lanes.front()];
++            if (entry.first++ == 0) entry.second = &job;
++        }
++        ALOGW("LarksDroid release backlog: %zu jobs in %zu lanes, %zu tracked keys", mJobs.size(),
++              lanes.size(), mReads.size());
++        for (const auto& [lane, entry] : lanes) {
++            if (entry.first < 8) continue;
++            const Job& job = *entry.second;
++            Key missing{0, 0};
++            size_t waiting = 0;
++            for (const auto& [key, reads] : job.reads) {
++                for (const auto& read : reads) {
++                    if (read->fence) continue;
++                    if (waiting++ == 0) missing = key;
++                }
++            }
++            const auto age =
++                    std::chrono::duration_cast<std::chrono::milliseconds>(now - job.queued).count();
++            ALOGW("LarksDroid release backlog lane %p: %zu jobs; first is %lld ms old and waits on "
++                  "%zu reads, buffer %" PRIu64 " frame %" PRIu64 " [%s]",
++                  lane, entry.first, static_cast<long long>(age), waiting, missing.first,
++                  missing.second, job.label.c_str());
++        }
++    }
+     std::mutex mMutex;
+     // Preserve enqueue order across concurrent event/transaction threads.
+     // Callbacks only enqueue work; recursive entry remains safe for callers.
+     std::recursive_mutex mDispatchMutex;
+     std::map<Key, std::vector<std::shared_ptr<Read>>> mReads;
+     std::vector<Job> mJobs;
++    const bool mReportBacklog;
++    std::chrono::steady_clock::time_point mNextBacklogReport;
+ };
+ } // namespace android
+diff --git a/services/surfaceflinger/TransactionCallbackInvoker.cpp b/services/surfaceflinger/TransactionCallbackInvoker.cpp
+index 6d625a5..bae0ea6 100644
+--- a/services/surfaceflinger/TransactionCallbackInvoker.cpp
++++ b/services/surfaceflinger/TransactionCallbackInvoker.cpp
+@@ -24,8 +24,15 @@
+ 
+ #include "TransactionCallbackInvoker.h"
+ #include "LarksDroidLayers.h"
++#include "LarksDroidTiming.h"
+ #include "BackgroundExecutor.h"
+ #include "Utils/FenceUtils.h"
++#include "FrontEnd/LayerHandle.h"
++#include "Layer.h"
++#include "SurfaceFlinger.h"
++
++#include <android-base/stringprintf.h>
++#include <cinttypes>
+ 
+ #include <binder/IInterface.h>
+ #include <common/FlagManager.h>
+@@ -231,6 +238,10 @@ void TransactionCallbackInvoker::sendCallbacks(bool onCommitOnly) {
+         // A release channel only depends on this buffer, never another app.
+         for (auto& release : mBufferReleases) {
+             const auto id = release.callbackId;
++            const auto releaseLabel = larksdroidAudit()
++                    ? base::StringPrintf("release %" PRIu64 "/%" PRIu64, id.bufferId,
++                                         id.framenumber)
++                    : std::string();
+             enqueueLarksDroidCallback({id}, {},
+                     [release = std::move(release), mergers](LarksDroidReadFences reads) {
+                         auto it = mergers->find(release.callbackId);
+@@ -247,7 +258,7 @@ void TransactionCallbackInvoker::sendCallbacks(bool onCommitOnly) {
+                         const auto status = release.channel->writeReleaseFence(
+                                 release.callbackId, fence, release.currentMaxAcquiredBufferCount);
+                         if (status != OK) ALOGE("LarksDroid writeReleaseFence failed: %d", status);
+-                    });
++                    }, releaseLabel);
+         }
+         for (auto& stats : listenerStatsToSend) {
+             // Commit acknowledgements unblock BLAST's synchronized frame
+@@ -274,9 +285,18 @@ void TransactionCallbackInvoker::sendCallbacks(bool onCommitOnly) {
+             for (auto& transaction : completions) {
+                 std::vector<ReleaseCallbackId> ids;
+                 std::vector<const void*> lanes;
++                std::string label;
+                 for (const auto& surface : transaction.surfaceStats) {
+                     ids.push_back(surface.previousReleaseCallbackId);
+                     lanes.push_back(surface.surfaceControl.get());
++                    if (larksdroidAudit() && label.size() < 120) {
++                        base::StringAppendF(&label, "%slayer %u prev %" PRIu64 "/%" PRIu64,
++                                            label.empty() ? "" : ", ",
++                                            surfaceflinger::LayerHandle::getLayerId(
++                                                    surface.surfaceControl),
++                                            surface.previousReleaseCallbackId.bufferId,
++                                            surface.previousReleaseCallbackId.framenumber);
++                    }
+                 }
+                 ListenerStats completion;
+                 completion.listener = stats.listener;
+@@ -295,7 +315,7 @@ void TransactionCallbackInvoker::sendCallbacks(bool onCommitOnly) {
+                             }
+                             interface_cast<ITransactionCompletedListener>(stats.listener)
+                                     ->onTransactionCompleted(stats);
+-                        });
++                        }, std::move(label));
+             }
+         }
+         mReleaseIdToFenceMerger.clear();
