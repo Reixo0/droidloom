@@ -8,7 +8,11 @@ public final class EditorVisibilityTest {
 
     public static void main(String[] args) {
         EditorVisibility state = new EditorVisibility();
+        // Merely focusing an editable field does not open the keyboard until
+        // Android explicitly requests it via onShowInputRequested.
         state.start(true, false);
+        check(!state.isVisible());
+        state.show(true);
         check(state.isVisible());
         state.hide();
         check(!state.isVisible());
@@ -25,8 +29,10 @@ public final class EditorVisibilityTest {
         state.hide();
         state.finish();
         check(!state.isVisible());
-        // A genuinely new editor has a new visibility lifecycle.
+        // A genuinely new editor starts hidden until show() is requested.
         state.start(true, false);
+        check(!state.isVisible());
+        state.show(true);
         check(state.isVisible());
         state.start(false, true);
         check(!state.isVisible());
@@ -48,6 +54,6 @@ public final class EditorVisibilityTest {
         check(state.isVisible());
         check(!state.dismissFromHost(5, 6));
         check(state.isVisible());
-        System.out.println("EditorVisibility: 20 lifecycle assertions passed");
+        System.out.println("EditorVisibility: 22 lifecycle assertions passed");
     }
 }

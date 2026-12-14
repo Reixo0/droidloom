@@ -5,6 +5,7 @@ import com.android.droidloom.runtime.HostChannel;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -53,6 +54,30 @@ public final class HostInputMethod extends InputMethodService {
         super.onComputeInsets(outInsets);
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
         outInsets.touchableRegion.setEmpty();
+    }
+
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (!visibility.isVisible() && hostInsetPx == 0) {
+                return false;
+            }
+            event.startTracking();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (!visibility.isVisible() && hostInsetPx == 0) {
+                return false;
+            }
+            if (event.isTracking() && !event.isCanceled()) {
+                hideWindow();
+            }
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
     }
 
     private void applyHostInset(int px) {

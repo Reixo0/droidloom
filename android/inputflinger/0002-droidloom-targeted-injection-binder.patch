@@ -155,29 +155,10 @@ diff --git a/services/inputflinger/reader/EventHub.cpp b/services/inputflinger/r
 index ca79fc5..6c0f962 100644
 --- a/services/inputflinger/reader/EventHub.cpp
 +++ b/services/inputflinger/reader/EventHub.cpp
-@@ -2967,6 +2967,58 @@ void EventHub::createVirtualKeyboardLocked() {
+@@ -2967,6 +2967,39 @@ void EventHub::createVirtualKeyboardLocked() {
              InputDeviceClass::DPAD | InputDeviceClass::VIRTUAL;
      device->loadKeyMapLocked();
      addDeviceLocked(std::move(device));
-+
-+    // Droidloom's real keyboard remains owned and routed by Denial. Advertise
-+    // that host capability as a positive Android input-device identity so the
-+    // framework selects hardware-keyboard mode without exposing /dev/input or
-+    // /dev/uinput to the Android cell. Actual key events still use the exact
-+    // task-token injection path above.
-+    InputDeviceIdentifier hostKeyboardIdentifier;
-+    hostKeyboardIdentifier.name = "Droidloom Host Keyboard";
-+    hostKeyboardIdentifier.location = "droidloom/host-keyboard";
-+    hostKeyboardIdentifier.uniqueId = "<droidloom-host-keyboard>";
-+    assignDescriptorLocked(hostKeyboardIdentifier);
-+
-+    auto hostKeyboard = std::make_unique<Device>(
-+            -1, mNextDeviceId++, "<droidloom-host-keyboard>", hostKeyboardIdentifier,
-+            /*associatedDevice=*/nullptr);
-+    hostKeyboard->classes = InputDeviceClass::KEYBOARD | InputDeviceClass::ALPHAKEY |
-+            InputDeviceClass::DPAD | InputDeviceClass::VIRTUAL;
-+    hostKeyboard->loadKeyMapLocked();
-+    addDeviceLocked(std::move(hostKeyboard));
 +
 +    // Advertise the host touchscreen as a built-in (non-virtual, positive ID)
 +    // direct multi-touch device so apps that inspect MotionEvent.getDeviceId()

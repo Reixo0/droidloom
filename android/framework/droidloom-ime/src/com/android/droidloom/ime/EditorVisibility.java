@@ -7,7 +7,9 @@ final class EditorVisibility {
 
     void start(boolean editable, boolean restarting) {
         if (!restarting) dismissed = false;
-        visible = editable && !dismissed;
+        if (!editable || dismissed) {
+            visible = false;
+        }
     }
 
     void show(boolean editable) {
