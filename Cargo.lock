@@ -452,511 +452,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "larksdroid-android-policy"
-version = "0.1.0"
-dependencies = [
- "larksdroid-larks-ipc",
- "larksdroid-input-protocol",
- "larksdroid-task-control",
- "libc",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-applications"
-version = "0.1.0"
-dependencies = [
- "async-io",
- "clap",
- "larksdroid-contracts",
- "larksdroid-cpu-placement",
- "larksdroid-supervisor",
- "futures-lite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-audio"
-version = "0.1.0"
-dependencies = [
- "cc",
- "clap",
- "larksdroid-audio-client",
- "larksdroid-audio-protocol",
- "libc",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-audio-client"
-version = "0.1.0"
-dependencies = [
- "larksdroid-audio-protocol",
- "libc",
-]
-
-[[package]]
-name = "larksdroid-audio-protocol"
-version = "0.1.0"
-dependencies = [
- "larksdroid-larks-ipc",
- "libc",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-authentication"
-version = "0.1.0"
-
-[[package]]
-name = "larksdroid-camera"
-version = "0.1.0"
-dependencies = [
- "larksdroid-device-protocol",
-]
-
-[[package]]
-name = "larksdroid-classpath-wrapper"
-version = "0.1.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "larksdroid-composer"
-version = "0.1.0"
-dependencies = [
- "larksdroid-larks-protocol",
- "larksdroid-transport",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-contracts"
-version = "0.1.0"
-dependencies = [
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-cpu-placement"
-version = "0.1.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "larksdroid-larks-endpoint"
-version = "0.1.0"
-dependencies = [
- "larksdroid-larks-ipc",
- "larksdroid-larks-protocol",
- "larksdroid-syncobj",
- "larksdroid-transport",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-larks-ipc"
-version = "0.1.0"
-dependencies = [
- "larksdroid-larks-protocol",
- "libc",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-larks-protocol"
-version = "0.1.0"
-dependencies = [
- "larksdroid-transport",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-device-protocol"
-version = "0.1.0"
-
-[[package]]
-name = "larksdroid-devices"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "async-io",
- "clap",
- "larksdroid-larks-ipc",
- "larksdroid-device-protocol",
- "futures-lite",
- "libc",
- "wayland-client",
- "wayland-scanner",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-dmabuf-probe"
-version = "0.1.0"
-dependencies = [
- "cc",
- "clap",
- "drm",
- "drm-fourcc",
- "larksdroid-transport",
- "gbm",
- "gbm-sys",
- "serde",
- "serde_json",
- "smithay-client-toolkit",
- "thiserror",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "larksdroid-doctor"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-contracts",
- "flate2",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-frame-timing"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-gapps"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-contracts",
- "quick-xml",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-gpu-gen"
-version = "0.1.0"
-dependencies = [
- "roxmltree",
-]
-
-[[package]]
-name = "larksdroid-gpu-protocol"
-version = "0.1.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "larksdroid-gpu-server"
-version = "0.1.0"
-dependencies = [
- "larksdroid-gpu-protocol",
- "libc",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "larksdroid-gpu-triangle"
-version = "0.1.0"
-dependencies = [
- "ash",
- "larksdroid-syncobj",
- "libc",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "larksdroid-haptics"
-version = "0.1.0"
-dependencies = [
- "larksdroid-device-protocol",
-]
-
-[[package]]
-name = "larksdroid-image"
-version = "0.1.0"
-dependencies = [
- "clap",
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-input-protocol"
-version = "0.1.0"
-
-[[package]]
-name = "larksdroid-location"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-larks-ipc",
- "larksdroid-location-protocol",
- "libc",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-location-protocol"
-version = "0.1.0"
-
-[[package]]
-name = "larksdroid-mesa"
-version = "0.1.0"
-dependencies = [
- "clap",
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-minigbm"
-version = "0.1.0"
-dependencies = [
- "larksdroid-transport",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-package"
-version = "0.1.0"
-dependencies = [
- "clap",
- "libc",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-package-support"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-supervisor",
- "libc",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-power"
-version = "0.1.0"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "larksdroid-sensors"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-larks-ipc",
- "larksdroid-sensors-protocol",
- "libc",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-sensors-protocol"
-version = "0.1.0"
-
-[[package]]
-name = "larksdroid-source"
-version = "0.1.0"
-dependencies = [
- "clap",
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-supervisor"
-version = "0.1.0"
-dependencies = [
- "async-io",
- "clap",
- "larksdroid-contracts",
- "larksdroid-cpu-placement",
- "larksdroid-larks-ipc",
- "larksdroid-device-protocol",
- "larksdroid-task-control",
- "larksdroid-window-policy",
- "futures-lite",
- "hex",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-surface-bridge"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-syncobj"
-version = "0.1.0"
-dependencies = [
- "drm",
- "larksdroid-cpu-placement",
- "larksdroid-timing",
- "libc",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-task-control"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-timing"
-version = "0.1.0"
-dependencies = [
- "larksdroid-cpu-placement",
- "libc",
-]
-
-[[package]]
-name = "larksdroid-translation-bench"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-transport"
-version = "0.1.0"
-dependencies = [
- "serde",
- "thiserror",
-]
-
-[[package]]
-name = "larksdroid-update"
-version = "0.1.0"
-dependencies = [
- "clap",
- "larksdroid-image",
- "larksdroid-mesa",
- "larksdroid-source",
- "larksdroid-supervisor",
- "hex",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
-]
-
-[[package]]
-name = "larksdroid-vulkan"
-version = "0.1.0"
-dependencies = [
- "larksdroid-gpu-protocol",
- "larksdroid-minigbm",
- "libc",
-]
-
-[[package]]
-name = "larksdroid-wayland"
-version = "0.1.0"
-dependencies = [
- "async-channel",
- "async-io",
- "drm-fourcc",
- "larksdroid-contracts",
- "larksdroid-cpu-placement",
- "larksdroid-larks-endpoint",
- "larksdroid-larks-ipc",
- "larksdroid-larks-protocol",
- "larksdroid-input-protocol",
- "larksdroid-surface-bridge",
- "larksdroid-syncobj",
- "larksdroid-timing",
- "larksdroid-window-policy",
- "futures-lite",
- "gbm",
- "hex",
- "libc",
- "serde",
- "serde_json",
- "smithay-client-toolkit",
- "tempfile",
- "thiserror",
- "url",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-wlr",
- "wayland-scanner",
- "wayland-server",
- "zbus",
-]
-
-[[package]]
-name = "larksdroid-window-policy"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
 name = "endi"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1296,6 +791,511 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "larksdroid-android-policy"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-input-protocol",
+ "larksdroid-larks-ipc",
+ "larksdroid-task-control",
+ "libc",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-applications"
+version = "0.1.0"
+dependencies = [
+ "async-io",
+ "clap",
+ "futures-lite",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-supervisor",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-audio"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "clap",
+ "larksdroid-audio-client",
+ "larksdroid-audio-protocol",
+ "libc",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-audio-client"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-audio-protocol",
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-audio-protocol"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-larks-ipc",
+ "libc",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-authentication"
+version = "0.1.0"
+
+[[package]]
+name = "larksdroid-camera"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-device-protocol",
+]
+
+[[package]]
+name = "larksdroid-classpath-wrapper"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-composer"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-larks-protocol",
+ "larksdroid-transport",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-contracts"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-cpu-placement"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-device-protocol"
+version = "0.1.0"
+
+[[package]]
+name = "larksdroid-devices"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "clap",
+ "futures-lite",
+ "larksdroid-device-protocol",
+ "larksdroid-larks-ipc",
+ "libc",
+ "wayland-client",
+ "wayland-scanner",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-dmabuf-probe"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "clap",
+ "drm",
+ "drm-fourcc",
+ "gbm",
+ "gbm-sys",
+ "larksdroid-transport",
+ "serde",
+ "serde_json",
+ "smithay-client-toolkit",
+ "thiserror",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "larksdroid-doctor"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "flate2",
+ "larksdroid-contracts",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-frame-timing"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-gapps"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "larksdroid-contracts",
+ "quick-xml",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-gpu-gen"
+version = "0.1.0"
+dependencies = [
+ "roxmltree",
+]
+
+[[package]]
+name = "larksdroid-gpu-protocol"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-gpu-server"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-gpu-protocol",
+ "libc",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "larksdroid-gpu-triangle"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "larksdroid-syncobj",
+ "libc",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "larksdroid-haptics"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-device-protocol",
+]
+
+[[package]]
+name = "larksdroid-image"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-input-protocol"
+version = "0.1.0"
+
+[[package]]
+name = "larksdroid-larks-endpoint"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-larks-ipc",
+ "larksdroid-larks-protocol",
+ "larksdroid-syncobj",
+ "larksdroid-transport",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-larks-ipc"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-larks-protocol",
+ "libc",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-larks-protocol"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-transport",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-location"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "larksdroid-larks-ipc",
+ "larksdroid-location-protocol",
+ "libc",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-location-protocol"
+version = "0.1.0"
+
+[[package]]
+name = "larksdroid-mesa"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-minigbm"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-transport",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-package"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-package-support"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "larksdroid-supervisor",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-power"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-sensors"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "larksdroid-larks-ipc",
+ "larksdroid-sensors-protocol",
+ "libc",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-sensors-protocol"
+version = "0.1.0"
+
+[[package]]
+name = "larksdroid-source"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-supervisor"
+version = "0.1.0"
+dependencies = [
+ "async-io",
+ "clap",
+ "futures-lite",
+ "hex",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-device-protocol",
+ "larksdroid-larks-ipc",
+ "larksdroid-task-control",
+ "larksdroid-window-policy",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-surface-bridge"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-syncobj"
+version = "0.1.0"
+dependencies = [
+ "drm",
+ "larksdroid-cpu-placement",
+ "larksdroid-timing",
+ "libc",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-task-control"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-timing"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-cpu-placement",
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-translation-bench"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-transport"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror",
+]
+
+[[package]]
+name = "larksdroid-update"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hex",
+ "larksdroid-image",
+ "larksdroid-mesa",
+ "larksdroid-source",
+ "larksdroid-supervisor",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+]
+
+[[package]]
+name = "larksdroid-vulkan"
+version = "0.1.0"
+dependencies = [
+ "larksdroid-gpu-protocol",
+ "larksdroid-minigbm",
+ "libc",
+]
+
+[[package]]
+name = "larksdroid-wayland"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "drm-fourcc",
+ "futures-lite",
+ "gbm",
+ "hex",
+ "larksdroid-contracts",
+ "larksdroid-cpu-placement",
+ "larksdroid-input-protocol",
+ "larksdroid-larks-endpoint",
+ "larksdroid-larks-ipc",
+ "larksdroid-larks-protocol",
+ "larksdroid-surface-bridge",
+ "larksdroid-syncobj",
+ "larksdroid-timing",
+ "larksdroid-window-policy",
+ "libc",
+ "serde",
+ "serde_json",
+ "smithay-client-toolkit",
+ "tempfile",
+ "thiserror",
+ "url",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-wlr",
+ "wayland-scanner",
+ "wayland-server",
+ "zbus",
+]
+
+[[package]]
+name = "larksdroid-window-policy"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
