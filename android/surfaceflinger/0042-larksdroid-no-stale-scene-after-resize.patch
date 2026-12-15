@@ -1,0 +1,100 @@
+diff --git a/services/surfaceflinger/LarksDroidLayers.cpp b/services/surfaceflinger/LarksDroidLayers.cpp
+index 9d3c69f..18515e8 100644
+--- a/services/surfaceflinger/LarksDroidLayers.cpp
++++ b/services/surfaceflinger/LarksDroidLayers.cpp
+@@ -18,11 +18,13 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <chrono>
+ #include <bit>
+ #include <cinttypes>
+ #include <cmath>
+ #include <condition_variable>
+ #include <cstring>
++#include <functional>
+ #include <map>
+ #include <mutex>
+ #include <set>
+@@ -598,6 +600,10 @@ struct LarksDroidLayers::State {
+     // flight. A retried scene never reached the screen.
+     std::unordered_map<uint32_t, Last> shown;
+     std::atomic<uint64_t> workRevision{1};
++    // Composes again when a held scene's time is up: an import that never
++    // completes must not leave the old scene on screen until the app draws.
++    std::function<void()> repaint;
++    std::atomic<bool> holdTimer{false};
+ };
+ bool larksdroidAsyncReleasesEnabled() {
+     static const bool enabled =
+@@ -631,6 +637,7 @@ sp<Fence> mergeLarksDroidReleaseFence(const ReleaseCallbackId& id, sp<Fence> fenc
+ LarksDroidLayers::LarksDroidLayers(base::unique_fd requests, base::unique_fd events, std::function<void()> repaint)
+     : mState(std::make_shared<State>()), mRequests(std::move(requests)), mBatch(std::make_unique<Batch>()),
+       mSettle(std::make_unique<Settle>()) {
++    mState->repaint = repaint;
+     std::thread([state = mState, events = std::move(events), repaint = std::move(repaint)] {
+         const auto wakeWork = [&] {
+             state->workRevision.fetch_add(1, std::memory_order_release);
+@@ -972,6 +979,10 @@ bool LarksDroidLayers::presentFrame(compositionengine::Output& output, uint32_t w
+             // showing the previous frame directly: the import completion
+             // recomposes at once, so that frame arrives a few ms late instead.
+             if (mScene.empty()) return false;
++            // A scene of another size is not the previous frame of this one:
++            // after a resize (a rotation, say) the host would show the old
++            // frame cut or with empty space until the app drew again.
++            if (width != mSceneWidth || height != mSceneHeight) return false;
+             bool holdScene = false;
+             for (auto& e : exports) {
+                 const auto status = mState->imports.status(e.import);
+@@ -1010,7 +1021,18 @@ bool LarksDroidLayers::presentFrame(compositionengine::Output& output, uint32_t w
+             if (holdScene) {
+                 const int64_t now = systemTime(SYSTEM_TIME_MONOTONIC);
+                 if (!mHoldSince) mHoldSince = now;
+-                if (now - mHoldSince < kHoldImportsNs) return true;
++                if (now - mHoldSince < kHoldImportsNs) {
++                    if (!mState->holdTimer.exchange(true)) {
++                        std::thread([state = mState, delay = kHoldImportsNs - (now - mHoldSince)] {
++                            std::this_thread::sleep_for(std::chrono::nanoseconds(delay));
++                            state->holdTimer = false;
++                            state->workRevision.fetch_add(1, std::memory_order_release);
++                            if (state->repaint) state->repaint();
++                        }).detach();
++                    }
++                    return true;
++                }
++                ALOGW("LarksDroid held scene timed out waiting for imports; composing");
+                 mHoldSince = 0;
+                 return false;
+             }
+@@ -1117,6 +1139,8 @@ bool LarksDroidLayers::presentFrame(compositionengine::Output& output, uint32_t w
+         }
+         mLayers = std::move(next);
+         mScene = std::move(scene);
++        mSceneWidth = width;
++        mSceneHeight = height;
+         mMoved = false;
+         rememberVideo();
+         return true;
+@@ -1140,6 +1164,8 @@ bool LarksDroidLayers::presentFrame(compositionengine::Output& output, uint32_t w
+     }
+     mLayers = std::move(next);
+     mScene = std::move(scene);
++    mSceneWidth = width;
++    mSceneHeight = height;
+     mMoved = false;
+     rememberVideo();
+     return true;
+diff --git a/services/surfaceflinger/LarksDroidLayers.h b/services/surfaceflinger/LarksDroidLayers.h
+index aee047e..d24a82f 100644
+--- a/services/surfaceflinger/LarksDroidLayers.h
++++ b/services/surfaceflinger/LarksDroidLayers.h
+@@ -66,6 +66,9 @@ class LarksDroidLayers {
+     bool mRetireOnRelease = false;
+     // Since when a scene waits for its new imports (0: not waiting).
+     int64_t mHoldSince = 0;
++    // The target size the shown scene was placed for.
++    uint32_t mSceneWidth = 0;
++    uint32_t mSceneHeight = 0;
+     // The scene was last composed because it moved: it waits to settle.
+     bool mMoved = false;
+     bool mSubscribed = false;
