@@ -23,7 +23,5 @@ mod protocol {
     wayland_scanner::generate_client_code!("protocol/larks-orientation-v1.xml");
 }
 
-pub(super) use protocol::larks_orientation_manager_v1::{
-    LarksOrientationManagerV1, Orientation,
-};
+pub(super) use protocol::larks_orientation_manager_v1::{LarksOrientationManagerV1, Orientation};
 wayland_client::delegate_noop!(super::App: ignore LarksOrientationManagerV1);

@@ -43,8 +43,7 @@ const YUV_ENCODINGS: [(u32, u32); 4] = [(2, 1), (2, 2), (4, 1), (4, 2)];
 
 impl Globals {
     fn yuv_layers(&self) -> bool {
-        self.color_representation.is_some()
-            && self.yuv_encodings == (1 << YUV_ENCODINGS.len()) - 1
+        self.color_representation.is_some() && self.yuv_encodings == (1 << YUV_ENCODINGS.len()) - 1
     }
 }
 struct Source {
@@ -1429,18 +1428,18 @@ impl App {
                             representation.destroy();
                         }
                     } else {
-                        let manager = self
-                            .layer_globals
-                            .color_representation
-                            .as_ref()
-                            .ok_or(PresenterError::Configuration("layer color representation"))?;
+                        let manager =
+                            self.layer_globals.color_representation.as_ref().ok_or(
+                                PresenterError::Configuration("layer color representation"),
+                            )?;
                         let representation = v
                             .representation
                             .get_or_insert_with(|| manager.get_surface(&v.surface, qh, ()));
-                        let coefficients = wp_color_representation_surface_v1::Coefficients::try_from(
-                            geometry.representation & 15,
-                        )
-                        .map_err(|_| PresenterError::Configuration("layer coefficients"))?;
+                        let coefficients =
+                            wp_color_representation_surface_v1::Coefficients::try_from(
+                                geometry.representation & 15,
+                            )
+                            .map_err(|_| PresenterError::Configuration("layer coefficients"))?;
                         let range = wp_color_representation_surface_v1::Range::try_from(
                             geometry.representation >> 4,
                         )

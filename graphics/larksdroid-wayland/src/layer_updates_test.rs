@@ -323,7 +323,13 @@ fn replacement_scene_keeps_old_roles_alive_until_synchronized_state_applies() {
     wire.root.commit();
     wire.requests();
 
-    recycle_views(&mut views, &mut spare, &BTreeSet::from([2]), &wire.buffer, None);
+    recycle_views(
+        &mut views,
+        &mut spare,
+        &BTreeSet::from([2]),
+        &wire.buffer,
+        None,
+    );
     assert_eq!(spare.len(), 1);
     assert_eq!(spare[0].geometry, None);
     let view = view_for_layer(&mut views, &mut spare, 2, || {
