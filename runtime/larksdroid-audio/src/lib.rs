@@ -154,6 +154,17 @@ fn check(status: i32) -> io::Result<()> {
         Ok(())
     }
 }
+/// Repeat a socket call that a signal or the suspend freezer interrupted.
+/// A sequenced packet is sent or received whole or not at all, so a retry
+/// cannot duplicate or lose a record.
+fn restart<T>(mut call: impl FnMut() -> Result<T, IpcError>) -> io::Result<T> {
+    loop {
+        match call().map_err(ipc) {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            result => return result,
+        }
+    }
+}
 fn ipc(error: IpcError) -> io::Error {
     match error {
         IpcError::Io(error) => error,
@@ -171,17 +182,13 @@ fn generation() -> io::Result<u64> {
     Ok(value)
 }
 fn reply(socket: &SeqPacket, request: Record, op: u32, values: [u64; 5]) -> io::Result<()> {
-    socket
-        .send_record(
-            &Record {
-                op,
-                values,
-                ..request
-            }
-            .encode(),
-            &[],
-        )
-        .map_err(ipc)
+    let record = Record {
+        op,
+        values,
+        ..request
+    }
+    .encode();
+    restart(|| socket.send_record(&record, &[]))
 }
 fn error_reply(socket: &SeqPacket, request: Record, error: &io::Error) {
     let _ = reply(
@@ -199,11 +206,16 @@ fn error_reply(socket: &SeqPacket, request: Record, error: &io::Error) {
 }
 fn receive(socket: &SeqPacket) -> io::Result<Record> {
     let mut bytes = [0; RECORD_BYTES];
-    let received = socket.receive_record_into(&mut bytes).map_err(ipc)?;
-    if !received.descriptors.is_empty() {
-        return Err(invalid("client cannot register sample descriptors"));
+    loop {
+        let received = match socket.receive_record_into(&mut bytes).map_err(ipc) {
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            result => result?,
+        };
+        if !received.descriptors.is_empty() {
+            return Err(invalid("client cannot register sample descriptors"));
+        }
+        return Record::decode(received.bytes);
     }
-    Record::decode(received.bytes)
 }
 
 /// Run one authenticated stream until disconnect. Every mapping is reclaimed by
@@ -265,24 +277,20 @@ pub fn serve_connection(socket: SeqPacket, options: &Options) -> io::Result<()> 
     } else {
         readonly.iter().map(AsFd::as_fd).collect::<Vec<_>>()
     };
-    socket
-        .send_record(
-            &Record {
-                op: CONFIG,
-                generation,
-                values: [
-                    u64::from(format.rate),
-                    u64::from(format.channels),
-                    u64::from(format.frames),
-                    BUFFERS as u64,
-                    SHARED_POOL | (open.values[4] & BURST_POSITION),
-                ],
-                ..open
-            }
-            .encode(),
-            &descriptors,
-        )
-        .map_err(ipc)?;
+    let config = Record {
+        op: CONFIG,
+        generation,
+        values: [
+            u64::from(format.rate),
+            u64::from(format.channels),
+            u64::from(format.frames),
+            BUFFERS as u64,
+            SHARED_POOL | (open.values[4] & BURST_POSITION),
+        ],
+        ..open
+    }
+    .encode();
+    restart(|| socket.send_record(&config, &descriptors))?;
     eprintln!(
         "larksdroid-audio: {:?} {}/{} PCM16, four shared buffers, generation {generation:x}, burst_position={}",
         format.direction,
