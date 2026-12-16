@@ -723,10 +723,14 @@ async fn upsert(
         players.remove(&key).await;
     }
     let record = state.records.entry(key).or_default();
-    if record.version != note.version {
+    let changed = record.version != note.version;
+    // A hidden card (swiped away, or a popup another desktop timed out) comes
+    // back only when Android alerts again, as a heads-up would on Android. A
+    // quiet update, a ranking change or a listener reconnect, which gives
+    // every notification a new version, leaves it hidden.
+    if changed && note.alert {
         record.hidden = false;
     }
-    let changed = record.version != note.version;
     record.version = note.version.clone();
     record.note = Some(note.clone());
     if note.media.is_some() {
