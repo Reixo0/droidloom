@@ -102,6 +102,9 @@ use wayland_protocols_wlr::output_power_management::v1::client::{
 };
 
 const BOOTSTRAP_PACKAGE: &str = "android.larksdroid.bootstrap";
+/// How long a held display waits after an app shows again for the host to
+/// turn its outputs for it (the unlock's rotation) before following them.
+const BOOTSTRAP_HOLD_GRACE: Duration = Duration::from_millis(300);
 const TARGET_POOL_LENGTH: usize = 3;
 const RELEASE_POLL_FALLBACK: Duration = Duration::from_millis(4);
 /// The longest a suspended task keeps running while SurfaceFlinger composes
@@ -276,6 +279,12 @@ struct TaskWindow {
     idle_inhibitor: Option<ZwpIdleInhibitorV1>,
     unmap_requested: bool,
     closing: bool,
+    /// The newest size Larks gave the window while the lock screen hid it
+    /// (xdg suspended), and for a moment after: Android keeps the size it had,
+    /// as Android keeps a stopped app's configuration, and gets this one when
+    /// the window shows again and the unlock's rotation has settled.
+    held_configure: Option<resize::Configure>,
+    held_until: Option<Instant>,
 }
 
 impl TaskWindow {
@@ -335,6 +344,11 @@ fn clear_contact_state(
 }
 
 struct App {
+    /// Android's display did not follow the host's outputs while every app
+    /// was hidden (the Larks lock screen covers them), and does when one
+    /// shows again: after `bootstrap_due`, unless an output change comes first.
+    bootstrap_held: bool,
+    bootstrap_due: Option<Instant>,
     activation: activation::Activation,
     layer_globals: layers::Globals,
     clipboard: clipboard::Clipboard,
@@ -706,7 +720,67 @@ impl App {
             .max_by_key(|size| u64::from(size.width) * u64::from(size.height))
     }
 
+    /// Every app window is suspended: the Larks lock screen covers them.
+    /// Android keeps its display as it is then, as Android keeps a stopped
+    /// app's configuration, so a lock screen turned upright never resizes it.
+    fn android_hidden(&self) -> bool {
+        let mut windows = self
+            .tasks
+            .values()
+            .filter(|task| !task.headless() && task.window.is_some())
+            .peekable();
+        windows.peek().is_some() && windows.all(|task| task.suspended)
+    }
+
+    /// Windows shown again get the newest size Larks gave them, once the
+    /// unlock's grace is over: usually the size they already have.
+    fn release_held_configures(&mut self, qh: &QueueHandle<Self>) -> Result<(), PresenterError> {
+        let now = Instant::now();
+        let due = self
+            .tasks
+            .iter_mut()
+            .filter_map(|(object, task)| {
+                if task.suspended
+                    || !task.accepts_present()
+                    || task.held_until.is_some_and(|until| now < until)
+                {
+                    return None;
+                }
+                task.held_until = None;
+                task.held_configure.take().map(|configure| (*object, configure))
+            })
+            .collect::<Vec<_>>();
+        for (object, configure) in due {
+            eprintln!(
+                "LarksDroid released held size: object={} size={}x{}",
+                object.0, configure.size.width, configure.size.height
+            );
+            self.configure_task(qh, object, configure)?;
+        }
+        Ok(())
+    }
+
+    /// The held display follows the outputs once the unlock's grace is over.
+    fn release_held_bootstrap(&mut self, qh: &QueueHandle<Self>) -> Result<(), PresenterError> {
+        if !self.bootstrap_held
+            || self.android_hidden()
+            || self.bootstrap_due.is_some_and(|due| Instant::now() < due)
+        {
+            return Ok(());
+        }
+        self.reconfigure_bootstrap(qh)
+    }
+
     fn reconfigure_bootstrap(&mut self, qh: &QueueHandle<Self>) -> Result<(), PresenterError> {
+        if self.android_hidden() {
+            if !self.bootstrap_held {
+                eprintln!("LarksDroid display held: every app is hidden");
+            }
+            self.bootstrap_held = true;
+            return Ok(());
+        }
+        self.bootstrap_held = false;
+        self.bootstrap_due = None;
         let Some(object) = self
             .tasks
             .iter()
@@ -867,6 +941,8 @@ impl App {
                 idle_inhibitor: None,
                 unmap_requested: false,
                 closing: false,
+                held_configure: None,
+                held_until: None,
             },
         );
         let formats = self.published_formats()?;
@@ -910,6 +986,18 @@ impl App {
             if !task.accepts_present() {
                 continue;
             }
+            if task.suspended || task.held_until.is_some_and(|until| Instant::now() < until) {
+                if task.held_configure.is_none() {
+                    eprintln!(
+                        "LarksDroid holding size while hidden: object={} size={}x{}",
+                        object.0, configure.size.width, configure.size.height
+                    );
+                }
+                task.held_configure = Some(configure);
+                continue;
+            }
+            task.held_configure = None;
+            task.held_until = None;
             self.configure_task(qh, object, configure)?;
             if configure.remember {
                 let package = &self
@@ -2454,6 +2542,13 @@ impl WindowHandler for App {
         if task.suspended != suspended {
             let before = task.visibility();
             task.suspended = suspended;
+            if !suspended && self.bootstrap_held {
+                self.bootstrap_due = Some(Instant::now() + BOOTSTRAP_HOLD_GRACE);
+            }
+            let task = self.tasks.get_mut(&object).expect("surface has a task");
+            if !suspended && task.held_configure.is_some() {
+                task.held_until = Some(Instant::now() + BOOTSTRAP_HOLD_GRACE);
+            }
             // Suspended windows take no layers: SurfaceFlinger composes the
             // next frame into our own target, which replaces Android's buffers.
             task.hide_due = (suspended && task.layers.as_ref().is_some_and(|l| l.shows_android()))
@@ -3521,6 +3616,8 @@ fn run() -> Result<(), PresenterError> {
         new_task_density: None,
         endpoint: None,
         tasks: BTreeMap::new(),
+        bootstrap_held: false,
+        bootstrap_due: None,
         task_work: readiness::Tasks::default(),
         keyboard: None,
         pointer: None,
@@ -3566,6 +3663,8 @@ fn run_presenter_loop(
         app.apply_pending_resizes(&qh)?;
         app.accept_endpoint()?;
         app.drain_endpoint(&qh)?;
+        app.release_held_bootstrap(&qh)?;
+        app.release_held_configures(&qh)?;
         app.refresh_frame_timelines(&qh)?;
         app.flush_timeline_frames(&qh)?;
         app.pump_direct_input()?;
