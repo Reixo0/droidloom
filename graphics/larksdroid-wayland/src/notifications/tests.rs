@@ -303,6 +303,12 @@ fn dbus_and_android_socket_lifecycle() {
             let dismissal = reply(&socket).await;
             assert_eq!(dismissal["type"], "dismiss");
             assert_eq!(dismissal["version"], "v3");
+            // A quiet update to the swiped card (or a listener reconnect, which
+            // gives it a new version) doesn't bring it back.
+            let mut update = note("v3b");
+            update.alert = false;
+            snapshot(&socket, &[update]).await;
+            quiet(&rx).await;
             snapshot(&socket, &[]).await;
             quiet(&rx).await;
             snapshot(&socket, &[note("v4")]).await;

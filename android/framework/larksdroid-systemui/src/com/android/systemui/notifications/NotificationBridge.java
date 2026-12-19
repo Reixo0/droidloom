@@ -754,10 +754,14 @@ public final class NotificationBridge extends NotificationListenerService implem
             if("zen".equals(message.optString("type"))) { requestInterruptionFilter(message.getBoolean("on")?INTERRUPTION_FILTER_PRIORITY:INTERRUPTION_FILTER_ALL); return; }
             Entry entry;
             synchronized(lock) { entry=active.get(message.getString("key")); }
-            if(entry==null || !entry.version.equals(message.getString("version"))) return;
-            Notification n=entry.sbn.getNotification();
+            if(entry==null) return;
             String type=message.getString("type");
+            // The user swiped away what they saw: SystemUI cancels by key, even when
+            // the app has updated the notification since (the host may not have the
+            // newest version yet). Dropping the swipe made it come back on that update.
             if(type.equals("dismiss")) { if(entry.sbn.isClearable()) cancelNotification(entry.sbn.getKey()); return; }
+            if(!entry.version.equals(message.getString("version"))) return;
+            Notification n=entry.sbn.getNotification();
             if(!type.equals("action")) return;
             String action=message.getString("action"); PendingIntent intent=null;
             if(action.startsWith("x-larks-")) { control(entry,action); return; }
